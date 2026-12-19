@@ -132,6 +132,23 @@ export function buildSunSideView(input: SunSideViewInput): SunSideView {
   };
 }
 
+export async function loadSunSideView(
+  props: ModuleProps,
+  options?: { hourly?: HourlyWeather[]; preference?: 'winter_warmth' | 'summer_shade' },
+): Promise<SunSideView> {
+  if (options?.hourly && options.hourly.length > 0) {
+    return buildSunSideView({
+      trip: props.trip,
+      plan: props.plan,
+      hourly: options.hourly,
+      preference: options.preference,
+      lat: props.weather.lat,
+      lon: props.weather.lon,
+    });
+  }
+  return SunSideModule(props);
+}
+
 export function SunSideModule(props: ModuleProps): SunSideView {
   const hourly: HourlyWeather[] =
     props.weather.dniWm2 !== undefined || props.weather.cloudCoverPct !== undefined
