@@ -5,7 +5,7 @@ import { weatherClear } from '@winterwise/contracts/fixtures';
 import { Device, applied, codes, day, fail, issue, minute, stale } from './state';
 import { tripRoutes, trackerRoutes } from './journeys';
 
-// Version 1.1 publishes schemas and an ApiClient, but no runtime endpoint registry.
+// Version 1.2 publishes schemas and an ApiClient, but no runtime endpoint registry.
 // Check coverage against every required method, and parse both sides of each handler.
 type Method = Exclude<keyof c.ApiClient, 'getTerrace'>;
 export type MockOptions = {
@@ -136,6 +136,7 @@ export function createHandlers({ baseUrl = '*', now = Date.now, failures = {} }:
         announcements: list(d.notices).items,
         terraces: list(d.terraces).items,
         weather: { ...weatherClear.snapshot, fetchedAtMs: now, source: 'Synthetic weather' },
+        hourlyWeather: weatherClear.hourly,
       };
     }),
     listAnnouncements: route(
