@@ -136,12 +136,13 @@ export async function loadSunSideView(
   props: ModuleProps,
   options?: { hourly?: HourlyWeather[]; preference?: 'winter_warmth' | 'summer_shade' },
 ): Promise<SunSideView> {
-  if (options?.hourly && options.hourly.length > 0) {
+  const hourly = options?.hourly ?? props.hourly;
+  if (hourly && hourly.length > 0) {
     return buildSunSideView({
       trip: props.trip,
       plan: props.plan,
-      hourly: options.hourly,
-      preference: options.preference,
+      hourly,
+      preference: options?.preference,
       lat: props.weather.lat,
       lon: props.weather.lon,
     });
@@ -150,6 +151,15 @@ export async function loadSunSideView(
 }
 
 export function SunSideModule(props: ModuleProps): SunSideView {
+  if (props.hourly && props.hourly.length > 0) {
+    return buildSunSideView({
+      trip: props.trip,
+      plan: props.plan,
+      hourly: props.hourly,
+      lat: props.weather.lat,
+      lon: props.weather.lon,
+    });
+  }
   const hourly: HourlyWeather[] =
     props.weather.dniWm2 !== undefined || props.weather.cloudCoverPct !== undefined
       ? [
