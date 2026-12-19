@@ -19,3 +19,4 @@ export {
   handleUndoFogMode,
   handleUpdateProgress,
 } from './handlers';
+export { routeTrackerRequest, type TrackerHttpRequest } from './router';

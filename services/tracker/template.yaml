@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: WinterWise nested tracker stack (owner: Z). Declares tracker-api, tracker-tick, tracker-sweep, maintenance schedules, and CloudWatch alarms (spec 5.3, 9.3, 14).
+Description: WinterWise nested tracker stack (owner: Z). Declares tracker-api, tracker-tick, tracker-sweep, maintenance schedules, HTTP routes, and CloudWatch alarms (spec 5.3, 9.3, 14).
 
 Parameters:
   TableName:
@@ -108,70 +108,97 @@ Resources:
               Condition:
                 StringEquals:
                   iam:PassedToService: scheduler.amazonaws.com
-      Events:
-        FogModeStart:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/fogmode/{id}/start
-            Method: POST
-        FogModeStop:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/fogmode/{id}/stop
-            Method: POST
-        FogModeSwitch:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/fogmode/{id}/switch
-            Method: POST
-        FogModeUndo:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/fogmode/{id}/undo
-            Method: POST
-        FogModeStatus:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/fogmode/{id}/status
-            Method: GET
-        TripProgress:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/trips/{id}/progress
-            Method: PUT
-        LegDelayReport:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/trips/{id}/legs/{legId}/report
-            Method: POST
-        PushSubscribe:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/push/subscribe
-            Method: POST
-        PushDelete:
-          Condition: HasHttpApi
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref HttpApiId
-            Path: /v1/push/{id}
-            Method: DELETE
+
+  # Resource-level API Gateway v2 wiring (valid CloudFormation/SAM when HttpApiId is supplied)
+  TrackerApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt TrackerApiFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  TrackerApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Condition: HasHttpApi
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref TrackerApiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApiId}/*/*'
+
+  RouteFogModeStart:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'POST /v1/fogmode/{id}/start'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
+
+  RouteFogModeStop:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'POST /v1/fogmode/{id}/stop'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
+
+  RouteFogModeSwitch:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'POST /v1/fogmode/{id}/switch'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
+
+  RouteFogModeUndo:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'POST /v1/fogmode/{id}/undo'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
+
+  RouteFogModeStatus:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'GET /v1/fogmode/{id}/status'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
+
+  RouteTripProgress:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'PUT /v1/trips/{id}/progress'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
+
+  RouteLegDelayReport:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'POST /v1/trips/{id}/legs/{legId}/report'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
+
+  RoutePushSubscribe:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'POST /v1/push/subscribe'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
+
+  RoutePushDelete:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: HasHttpApi
+    Properties:
+      ApiId: !Ref HttpApiId
+      RouteKey: 'DELETE /v1/push/{id}'
+      Target: !Sub 'integrations/${TrackerApiIntegration}'
 
   # Spec 5.1 & 5.3: NO scheduler permissions; async retries 0; on-failure SQS destination.
   TrackerTickFunction:
