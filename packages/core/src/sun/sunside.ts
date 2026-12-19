@@ -152,8 +152,8 @@ export function sunSideRecommend(input: SunSideInput): SunSideResult {
     };
   }
 
-  // 4. |R - L| < 0.10 * (R + L) -> no strong preference
-  if (Math.abs(rightExposure - leftExposure) < PREFERENCE_MARGIN * totalExposure) {
+  // 4. |R - L| < 0.10 * (R + L) -> no strong preference (tiny epsilon avoids IEEE-754 slip at exact 0.10)
+  if (Math.abs(rightExposure - leftExposure) < (PREFERENCE_MARGIN - 1e-12) * totalExposure) {
     return {
       side: 'none',
       reason: 'no_strong_preference',
