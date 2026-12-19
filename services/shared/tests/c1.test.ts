@@ -113,6 +113,18 @@ describe('ItemWriter allow-list, PROFILE-active check & forbidden Google fields 
         },
       ]),
     ).rejects.toThrow(OwnershipViolationError);
+
+    // Operation-level allow-list (REQ-2 from Z): delete-only permits delete, denies put/update.
+    const delOnlyWriter = new ItemWriter(store, {
+      fnName: 'tracker-api',
+      entries: [{ itemType: 'SNAP#', allowedOps: ['delete'] }],
+    });
+    await expect(
+      delOnlyWriter.transactWrite('dev-1', [
+        profileActiveCheck('dev-1'),
+        { kind: 'put', key: { pk: 'TRIP#dev-1#t1', sk: 'SNAP#0001#0000#000001' }, itemType: 'SNAP#', item: { x: 1 } },
+      ]),
+    ).rejects.toThrow(OwnershipViolationError);
   });
 
   it('rejects duplicate key targeting inside one transaction (spec 6.3)', async () => {
