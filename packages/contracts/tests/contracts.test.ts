@@ -4,6 +4,7 @@ import {
   ComputePlanResponseSchema,
   DeleteDeviceRequestSchema,
   ErrorEnvelopeSchema,
+  OverviewResponseSchema,
   PlanSchema,
   TerraceSchema,
   TrackItemSchema,
@@ -150,6 +151,19 @@ describe('contracts & shared fixtures (Cycle 0)', () => {
       scenarioExpiresAtMs: 600000,
     });
     expect(res.outcome).toBe('OK');
+
+    const ov = OverviewResponseSchema.parse({
+      selectedTripId: null,
+      resolvedTrip: null,
+      plan: null,
+      isTracked: false,
+      weather: weatherClear.snapshot,
+      hourlyWeather: weatherClear.hourly,
+      announcements: [],
+      terraces: [],
+      serverTimeMs: 1000,
+    });
+    expect(ov.hourlyWeather).toHaveLength(weatherClear.hourly.length);
   });
 
   it('createApiClient skips auth only on POST /device, POST /device/refresh, GET /deletions/* and sends Bearer on DELETE /device (A REQ-1)', async () => {

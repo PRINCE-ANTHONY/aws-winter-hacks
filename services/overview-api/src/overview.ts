@@ -5,6 +5,7 @@ import {
   UpdateSelectionRequestSchema,
   UpsertTerraceRequestSchema,
   type Announcement,
+  type HourlyWeather,
   type LegDef,
   type Plan,
   type Terrace,
@@ -157,7 +158,7 @@ export async function handleUpdateSelection(
  * Resolution order: explicit owned tripId -> tracked trip (TRACKSTATE) -> PROFILE.selectedTripId (validated; dangling = null).
  */
 export async function handleGetOverview(
-  ctx: OverviewHandlerCtx & { tripId?: string; weather?: WeatherSnapshot | null },
+  ctx: OverviewHandlerCtx & { tripId?: string; weather?: WeatherSnapshot | null; hourlyWeather?: HourlyWeather[] },
 ): Promise<ApiResponse> {
   try {
     const nowMs = ctx.nowMs ?? Date.now();
@@ -220,6 +221,7 @@ export async function handleGetOverview(
       plan,
       isTracked: resolvedTripId !== null && resolvedTripId === trackedTripId,
       weather: ctx.weather ?? null,
+      ...(ctx.hourlyWeather !== undefined ? { hourlyWeather: ctx.hourlyWeather } : {}),
       announcements,
       terraces,
       serverTimeMs: nowMs,
