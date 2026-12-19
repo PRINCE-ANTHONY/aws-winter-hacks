@@ -1,3 +1,4 @@
+import type { WeatherSnapshot } from '@winterwise/contracts';
 import { getCorsHeaders, jsonResponse, type ApiResponse, type AuthConfig, type DocumentStore } from '@winterwise/shared';
 import { handleCreateDevice, handleRefreshDevice } from './device';
 import {
@@ -32,6 +33,8 @@ export interface OverviewRouterDeps {
   allowedOrigins: readonly string[];
   now?: () => number;
   deletionHooks?: DeletionHooks;
+  /** Optional weather snapshot provider for GET /v1/overview (A REQ-2). */
+  getWeather?: (tripId?: string) => Promise<WeatherSnapshot | null>;
 }
 
 function header(headers: Record<string, string | undefined> | undefined, name: string): string | undefined {
@@ -84,7 +87,8 @@ export async function routeOverviewHttp(event: HttpApiV2Event, deps: OverviewRou
   } else if (method === 'GET' && path === '/v1/overview') {
     const params = new URLSearchParams(event.rawQueryString ?? '');
     const tripId = params.get('tripId') ?? undefined;
-    res = await handleGetOverview({ ...ctx, tripId });
+    const weather = deps.getWeather ? await deps.getWeather(tripId) : null;
+    res = await handleGetOverview({ ...ctx, tripId, weather });
   } else if (method === 'GET' && path === '/v1/announcements') {
     res = await handleListAnnouncements(ctx);
   } else if (method === 'POST' && path === '/v1/announcements') {

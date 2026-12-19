@@ -200,6 +200,38 @@ export async function submitProgressCorrection(
   return api.updateProgress(tripId, body);
 }
 
+/**
+ * Live async loader for Fog Mode (fulfills A REQ-3-to-H):
+ * Calls GET /v1/fogmode/{tripId}/status via the contract ApiClient and returns the
+ * validated band/percentage view descriptor. Fails closed to a safe band-only view
+ * without leaking internal error details.
+ */
+export async function loadFogModeView(props: ModuleProps): Promise<FogModeView> {
+  try {
+    const status = await props.api.getFogModeStatus(props.trip.tripId);
+    return buildFogModeView(status);
+  } catch {
+    return buildFogModeView({
+      tripId: props.trip.tripId,
+      active: false,
+      state: null,
+      generation: null,
+      epoch: null,
+      band: null,
+      pRounded5: null,
+      bandOnly: true,
+      sourceLabel: 'tracker status unavailable',
+      dataAgeMin: null,
+      heartbeatAtMs: null,
+      stopReason: null,
+      progress: null,
+      tracks: [],
+      alternatives: [],
+      alternativesStatus: 'provider_failure',
+    });
+  }
+}
+
 export function FogModeModule(props: ModuleProps): FogModeView {
   return buildFogModeView({
     tripId: props.trip.tripId,
@@ -210,7 +242,7 @@ export function FogModeModule(props: ModuleProps): FogModeView {
     band: null,
     pRounded5: null,
     bandOnly: true,
-    sourceLabel: 'waiting for tracker status',
+    sourceLabel: 'waiting for tracker status (call loadFogModeView)',
     dataAgeMin: null,
     heartbeatAtMs: null,
     stopReason: null,
