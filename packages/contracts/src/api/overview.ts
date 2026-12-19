@@ -3,6 +3,7 @@ import {
   AnnouncementDraftSchema,
   AnnouncementSchema,
   EpochMsSchema,
+  HourlyWeatherSchema,
   PlanSchema,
   ReceiptStatusSchema,
   TerraceSchema,
@@ -68,6 +69,8 @@ export const OverviewResponseSchema = z.object({
   plan: PlanSchema.nullable(),
   isTracked: z.boolean(),
   weather: WeatherSnapshotSchema.nullable(),
+  /** Optional preceding-hour UTC series for SunSide & DhoopShift (H REQ-1, CONTRACT_VERSION 1.2.0). */
+  hourlyWeather: z.array(HourlyWeatherSchema).optional(),
   announcements: z.array(AnnouncementSchema),
   terraces: z.array(TerraceSchema),
   serverTimeMs: EpochMsSchema,

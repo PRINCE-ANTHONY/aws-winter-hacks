@@ -1,4 +1,4 @@
-import type { WeatherSnapshot } from '@winterwise/contracts';
+import type { HourlyWeather, WeatherSnapshot } from '@winterwise/contracts';
 import { getCorsHeaders, jsonResponse, type ApiResponse, type AuthConfig, type DocumentStore } from '@winterwise/shared';
 import { handleCreateDevice, handleRefreshDevice } from './device';
 import {
@@ -35,6 +35,8 @@ export interface OverviewRouterDeps {
   deletionHooks?: DeletionHooks;
   /** Optional weather snapshot provider for GET /v1/overview (A REQ-2). */
   getWeather?: (tripId?: string) => Promise<WeatherSnapshot | null>;
+  /** Optional preceding-hour UTC series provider for GET /v1/overview (H REQ-1). */
+  getHourlyWeather?: (tripId?: string) => Promise<HourlyWeather[] | undefined>;
 }
 
 function header(headers: Record<string, string | undefined> | undefined, name: string): string | undefined {
@@ -88,7 +90,8 @@ export async function routeOverviewHttp(event: HttpApiV2Event, deps: OverviewRou
     const params = new URLSearchParams(event.rawQueryString ?? '');
     const tripId = params.get('tripId') ?? undefined;
     const weather = deps.getWeather ? await deps.getWeather(tripId) : null;
-    res = await handleGetOverview({ ...ctx, tripId, weather });
+    const hourlyWeather = deps.getHourlyWeather ? await deps.getHourlyWeather(tripId) : undefined;
+    res = await handleGetOverview({ ...ctx, tripId, weather, hourlyWeather });
   } else if (method === 'GET' && path === '/v1/announcements') {
     res = await handleListAnnouncements(ctx);
   } else if (method === 'POST' && path === '/v1/announcements') {
