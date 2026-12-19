@@ -32,13 +32,13 @@ for b in $(node -e 'console.log(require("./ownership.json").integration.mergeOrd
       git merge --abort; echo "$b: CONFLICT" | tee "$LOG/$b.log"; ticket "$owner" "merge conflict" "$b"; continue
     fi
   fi
-  if ! pnpm test:all > "$LOG/$b.log" 2>&1; then
+  if ! { pnpm install --frozen-lockfile=false && pnpm test:all; } > "$LOG/$b.log" 2>&1; then
     git reset -q --hard "$before"; echo "$b: TESTS FAILED after merge"; ticket "$owner" "tests failed after merge" "$b"; continue
   fi
   echo "$b: merged and green"
 done
 echo "== 3. final gate: everything, edge cases, integration =="
-pnpm test:all && pnpm test:edge && pnpm test:integration > "$LOG/final.log" 2>&1 || { echo "FINAL GATE RED. backup NOT updated (stays at previous stable). Investigate; see $LOG/final.log"; exit 1; }
+{ pnpm install --frozen-lockfile=false && pnpm test:all && pnpm test:edge && pnpm test:integration; } > "$LOG/final.log" 2>&1 || { echo "FINAL GATE RED. backup NOT updated (stays at previous stable). Investigate; see $LOG/final.log"; exit 1; }
 echo "== 4. push integration -> backup (new stable) =="
 git push origin integration:refs/heads/backup
 git tag -f "stable-c$CYCLE" && git push -f origin "stable-c$CYCLE"

@@ -1,29 +1,15 @@
 # status
-cycle: 0
-sha: d8905b6
+cycle: 1
+sha: 365f392
 done:
-  - Seeded repo from winterwise-agent-kit (v3.7 final spec at docs/spec/WinterWise_Architecture_v3_7_final.pdf)
-  - Set ownership.json githubUser values for P, Z, H, A and added .gitignore, .gitattributes, .npmrc
-  - Built pnpm workspace with TypeScript strict base config and Vitest in all 14 packages
-  - Implemented packages/contracts (Zod schemas, inferred types, core API, module host, typed ApiClient, CONTRACT_VERSION 1.0.0, all 10 shared synthetic fixtures)
-  - Created deterministic Cycle 0 stubs in packages/core/src/sim (Z) and src/sun (H), packages/modules (H), apps/web (A), services/shared + infra + overview-api + route-api (P), services/tracker* (Z), root template.yaml, tests/edge, tests/integration
-  - Verified pre-push foreign-branch block, check-ownership violation detection, and promote.sh conflict + red-test redo ticket flows on a scratch clone
+  - Implemented services/shared (InMemoryDocumentStore with atomic TransactWriteItems, spec 6.2 key builders, deterministic HMAC tripId/alertId/scheduleName, ItemWriter with attribute-level allow-lists + PROFILE-active check + forbidden Google-field block, HS256 access tokens & strongly-consistent PROFILE verification, hourly device/IP quotas, HTTP/CORS helpers)
+  - Implemented services/overview-api device session (POST /v1/device with hashed renewal credential & 60/h IP rate limit; POST /v1/device/refresh with day 20 to < day 44 window, rotation & lost-response retry safety)
+  - Expanded root template.yaml (DynamoDB table, HttpApi, winterwise-trips & winterwise-maint Scheduler groups, SQS failure queues, overview-api & route-api Lambdas, nested tracker stack)
+  - Added Cycle 1 unit and edge tests (EDGE #16, #19, #20)
 tests_added:
-  - packages/contracts/tests/contracts.test.ts
-  - packages/core/tests/sim/stub.test.ts
-  - packages/core/tests/sun/stub.test.ts
-  - packages/modules/tests/stub.test.ts
-  - apps/web/tests/smoke.test.ts
-  - services/infra/tests/smoke.test.ts
-  - services/shared/tests/smoke.test.ts
-  - services/overview-api/tests/smoke.test.ts
-  - services/route-api/tests/smoke.test.ts
-  - services/tracker/tests/smoke.test.ts
-  - services/tracker-api/tests/smoke.test.ts
-  - services/tracker-tick/tests/smoke.test.ts
-  - services/tracker-sweep/tests/smoke.test.ts
-  - tests/edge/edge.test.ts
-  - tests/integration/integration.test.ts
+  - services/shared/tests/c1.test.ts
+  - services/overview-api/tests/device.test.ts
+  - tests/edge/c1-ownership-auth.test.ts
 requests: []
 blocked_on: [none]
 status: READY
