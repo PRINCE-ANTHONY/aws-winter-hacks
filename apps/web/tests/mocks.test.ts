@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as c from '@winterwise/contracts';
-import { plan20000840, terraceSmall } from '@winterwise/contracts/fixtures';
+import { plan20000840, terraceSmall, weatherClear } from '@winterwise/contracts/fixtures';
 import { createMockServer } from '../src/mocks/server';
 import { createHandlers } from '../src/mocks/handlers';
 
@@ -30,6 +30,7 @@ describe('contract-generated MSW handlers', () => {
     expect(trip.owner).toBe(credentials.deviceId);
     expect(trip.outboundLegs).toEqual(plan20000840.legs);
     expect((await api.getOverview()).weather?.fetchedAtMs).toBe(clock);
+    expect((await api.getOverview()).hourlyWeather).toEqual(weatherClear.hourly);
     const second = client((await api.createDevice()).accessToken);
     await expect(second.getTrip(trip.tripId)).rejects.toMatchObject({ status: 404 });
     await expect(client().getOverview()).rejects.toMatchObject({ status: 401 });
