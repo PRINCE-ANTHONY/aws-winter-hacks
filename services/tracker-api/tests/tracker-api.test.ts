@@ -165,11 +165,23 @@ describe('tracker-api lifecycle, races, manual reports, internal ops (spec 5.1, 
     expect(JSON.parse(repeat.body).slotId).toBe(1);
     expect((await store.get({ pk: slotPk(2), sk: 'STATE' }))).toBeNull();
 
-    // Stop releases slot, deletes schedule & TRACKSTATE
+    // Stop releases slot, deletes schedule & DEVICE#id/TRACKSTATE (spec 6.2)
+    expect((await store.get({ pk: devicePk(deviceId), sk: SK.TRACKSTATE }))?.tripId).toBe(tripId);
+    expect(await store.get({ pk: tripPk(deviceId, tripId), sk: SK.TRACKSTATE })).toBeNull();
+
+    // Starting a second trip on the same device while TRACKSTATE exists is rejected (409)
+    const trip2 = await seedTrip(store, deviceId, deriveTripId(SERVER_KEY, deviceId, 'mut-seed-2'));
+    const secondRes = await handleStartFogMode(deps, {
+      authorization: trip2.authHeader,
+      tripId: trip2.tripId,
+      rawBody: JSON.stringify({ expectedInputRevision: 2, expectedPlanRevision: 3 }),
+    });
+    expect(secondRes.statusCode).toBe(409);
+
     const stopRes = await handleStopFogMode(deps, { authorization: authHeader, tripId });
     expect(stopRes.statusCode).toBe(200);
     expect(await scheduler.get('winterwise-trips-dev', expectedName)).toBeNull();
-    expect(await store.get({ pk: tripPk(deviceId, tripId), sk: SK.TRACKSTATE })).toBeNull();
+    expect(await store.get({ pk: devicePk(deviceId), sk: SK.TRACKSTATE })).toBeNull();
     expect((await store.get({ pk: slotPk(1), sk: 'STATE' }))?.state).toBe('free');
   });
 
@@ -226,7 +238,7 @@ describe('tracker-api lifecycle, races, manual reports, internal ops (spec 5.1, 
           await store.transactWrite([
             {
               kind: 'conditionCheck',
-              key: { pk, sk: SK.TRACKSTATE },
+              key: { pk: devicePk(deviceId), sk: SK.TRACKSTATE },
               itemType: 'TRACKSTATE',
               condition: { notExists: true },
             },
@@ -248,7 +260,7 @@ describe('tracker-api lifecycle, races, manual reports, internal ops (spec 5.1, 
       });
       expect(startRes.statusCode).toBe(409);
       expect((await store.get({ pk, sk: SK.HEADER }))?.structuralRev).toBe(2);
-      expect(await store.get({ pk, sk: SK.TRACKSTATE })).toBeNull();
+      expect(await store.get({ pk: devicePk(deviceId), sk: SK.TRACKSTATE })).toBeNull();
     }
 
     // Interleaving B: start commits TRACKSTATE first -> structural edit fails!
@@ -269,7 +281,7 @@ describe('tracker-api lifecycle, races, manual reports, internal ops (spec 5.1, 
         store.transactWrite([
           {
             kind: 'conditionCheck',
-            key: { pk, sk: SK.TRACKSTATE },
+            key: { pk: devicePk(deviceId), sk: SK.TRACKSTATE },
             itemType: 'TRACKSTATE',
             condition: { notExists: true },
           },

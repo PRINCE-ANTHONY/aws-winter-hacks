@@ -262,10 +262,10 @@ export async function handleStartFogMode(
             },
           },
         },
-        // 4. Put TRACKSTATE (not exists)
+        // 4. Put TRACKSTATE under DEVICE#deviceId (spec 6.2: not exists; one active tracked trip per device)
         {
           kind: 'put',
-          key: { pk, sk: SK.TRACKSTATE },
+          key: { pk: devicePk(auth.deviceId), sk: SK.TRACKSTATE },
           itemType: 'TRACKSTATE',
           item: { tripId: args.tripId, generation, owner: auth.deviceId, startedAtMs: now, expireAt },
           condition: { notExists: true },
@@ -464,7 +464,10 @@ async function stopRunCore(
   const sendPrefix = `${args.deviceId}#${args.tripId}#${String(gen).padStart(4, '0')}#`;
   const sendRows = await deps.store.queryPrefix(workPk('SEND'), sendPrefix, { consistentRead: true });
   const runRows = await deps.store.queryPrefix(workPk('RUN'), sendPrefix, { consistentRead: true });
-  const trackState = await deps.store.get({ pk, sk: SK.TRACKSTATE }, { consistentRead: true });
+  const trackState = await deps.store.get(
+    { pk: devicePk(args.deviceId), sk: SK.TRACKSTATE },
+    { consistentRead: true },
+  );
 
   const step3: TxAction[] = [];
   if (!args.allowWithoutProfileCheck) {
@@ -481,8 +484,13 @@ async function stopRunCore(
     },
     condition: { equals: { generation: gen } },
   });
-  if (trackState) {
-    step3.push({ kind: 'delete', key: { pk, sk: SK.TRACKSTATE }, itemType: 'TRACKSTATE' });
+  if (trackState && trackState.tripId === args.tripId && trackState.generation === gen) {
+    step3.push({
+      kind: 'delete',
+      key: { pk: devicePk(args.deviceId), sk: SK.TRACKSTATE },
+      itemType: 'TRACKSTATE',
+      condition: { equals: { tripId: args.tripId, generation: gen } },
+    });
   }
   for (const row of sendRows) {
     step3.push({ kind: 'delete', key: { pk: row.pk, sk: row.sk }, itemType: 'WORK#SEND' });
@@ -1173,7 +1181,6 @@ export async function handleInternalOp(
       });
       const pk = tripPk(event.deviceId, event.tripId);
       const prefixes: Array<{ prefix: string; itemType: string }> = [
-        { prefix: 'TRACKSTATE', itemType: 'TRACKSTATE' },
         { prefix: 'RUN', itemType: 'RUN' },
         { prefix: 'PLANSWITCH', itemType: 'PLANSWITCH' },
         { prefix: 'PROGRESS', itemType: 'PROGRESS' },
@@ -1187,7 +1194,6 @@ export async function handleInternalOp(
         const rows = await deps.store.queryPrefix(pk, prefix, { consistentRead: true });
         for (const r of rows) {
           if (prefix === 'RUN' && r.sk !== SK.RUN) continue;
-          if (prefix === 'TRACKSTATE' && r.sk !== SK.TRACKSTATE) continue;
           if (prefix === 'PLANSWITCH' && r.sk !== SK.PLANSWITCH) continue;
           if (prefix === 'PROGRESS' && r.sk !== SK.PROGRESS) continue;
           actions.push({ kind: 'delete', key: { pk: r.pk, sk: r.sk }, itemType });
@@ -1222,6 +1228,16 @@ export async function handleInternalOp(
         await writer.transactWrite(
           event.deviceId,
           pushes.map((p) => ({ kind: 'delete', key: { pk: p.pk, sk: p.sk }, itemType: 'PUSH#' })),
+          { allowWithoutProfileCheck: true },
+        );
+      }
+      // Defensively remove DEVICE#id/TRACKSTATE if still present (e.g. pointer deleted before retry)
+      const lingeringTrackState = await deps.store.get({ pk: devPk, sk: SK.TRACKSTATE }, { consistentRead: true });
+      if (lingeringTrackState) {
+        const tsWriter = new ItemWriter(deps.store, trackerApiAllowList);
+        await tsWriter.transactWrite(
+          event.deviceId,
+          [{ kind: 'delete', key: { pk: devPk, sk: SK.TRACKSTATE }, itemType: 'TRACKSTATE' }],
           { allowWithoutProfileCheck: true },
         );
       }
