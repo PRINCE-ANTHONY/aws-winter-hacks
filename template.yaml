@@ -7,6 +7,22 @@ Parameters:
     Type: String
     Default: dev
     AllowedValues: [dev, demo]
+  AllowedOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Amplify Hosting origin (and localhost in dev) for strict CORS (spec 11.1).
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        STAGE: !Ref StageName
+        TABLE_NAME: !Ref WinterWiseTable
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        SCHEDULER_GROUP_TRIPS: !Ref TripScheduleGroup
+        SCHEDULER_GROUP_MAINT: !Ref MaintScheduleGroup
 
 Resources:
   WinterWiseTable:
@@ -28,6 +44,166 @@ Resources:
         AttributeName: expireAt
         Enabled: true
 
+  WinterWiseApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref StageName
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
+        AllowHeaders: [authorization, content-type]
+
+  TripScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub 'winterwise-trips-${StageName}'
+
+  MaintScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub 'winterwise-maint-${StageName}'
+
+  SchedulerDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'winterwise-scheduler-dlq-${StageName}'
+      MessageRetentionPeriod: 604800
+
+  TickFailureQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub 'winterwise-tick-failures-${StageName}'
+      MessageRetentionPeriod: 604800
+
+  OverviewApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'winterwise-overview-api-${StageName}'
+      CodeUri: ./services/overview-api
+      Handler: dist/handler.handler
+      Timeout: 10
+      MemorySize: 512
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WinterWiseTable
+      Events:
+        CreateDevice:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/device
+            Method: POST
+        RefreshDevice:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/device/refresh
+            Method: POST
+        DeleteDevice:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/device
+            Method: DELETE
+        GetDeletion:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/deletions/{receiptId}
+            Method: GET
+        UpdateSelection:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/device/selection
+            Method: PUT
+        GetOverview:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/overview
+            Method: GET
+
+  RouteApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'winterwise-route-api-${StageName}'
+      CodeUri: ./services/route-api
+      Handler: dist/handler.handler
+      Timeout: 25
+      MemorySize: 512
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref WinterWiseTable
+      Events:
+        TripsList:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips
+            Method: GET
+        TripsCreate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips
+            Method: POST
+        TripGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips/{id}
+            Method: GET
+        TripUpdate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips/{id}
+            Method: PUT
+        TripDelete:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips/{id}
+            Method: DELETE
+        TripLegsReplace:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips/{id}/legs
+            Method: PUT
+        TripDuplicate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips/{id}/duplicate
+            Method: POST
+        TripTraffic:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips/{id}/traffic
+            Method: GET
+        FogBudgetPlan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/fogbudget/plan
+            Method: POST
+        TripChoiceCommit:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips/{id}/choice
+            Method: PUT
+        TripPlanGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/trips/{id}/plan
+            Method: GET
+
   TrackerNestedStack:
     Type: AWS::Serverless::Application
     Properties:
@@ -39,4 +215,13 @@ Resources:
 Outputs:
   TableName:
     Value: !Ref WinterWiseTable
-
+  HttpApiUrl:
+    Value: !Sub 'https://${WinterWiseApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}'
+  TripScheduleGroupName:
+    Value: !Ref TripScheduleGroup
+  MaintScheduleGroupName:
+    Value: !Ref MaintScheduleGroup
+  SchedulerDlqArn:
+    Value: !GetAtt SchedulerDlq.Arn
+  TickFailureQueueArn:
+    Value: !GetAtt TickFailureQueue.Arn
