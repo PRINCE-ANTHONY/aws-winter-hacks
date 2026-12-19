@@ -112,7 +112,10 @@ export interface ApiClient {
   getTerrace?(id: string): Promise<Terrace>;
 }
 
-const PUBLIC_PATHS = new Set(['/device', '/device/refresh']);
+const isPublicRequest = (method: string, path: string): boolean => {
+  const m = method.toUpperCase();
+  return (m === 'POST' && (path === '/device' || path === '/device/refresh')) || (m === 'GET' && path.startsWith('/deletions/'));
+};
 
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, '');
@@ -125,7 +128,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (body !== undefined) {
       headers['content-type'] = 'application/json';
     }
-    const isPublic = skipAuth || PUBLIC_PATHS.has(path) || path.startsWith('/deletions/');
+    const isPublic = skipAuth || isPublicRequest(method, path);
     if (!isPublic && options.getToken) {
       const token = await options.getToken();
       if (token) headers.authorization = `Bearer ${token}`;
