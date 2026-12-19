@@ -22,7 +22,11 @@ describe('sun stubs (Cycle 0, owner: H)', () => {
 
     expect(
       sunSideRecommend({
-        segments: [{ legId: 'l1', durationMin: 10, lengthMeters: 1000, headingDeg: 0, timestampMs: weatherClear.hourly[0].timeMs }],
+        segments: [
+          // 07:00 IST on Dec 20 in Bengaluru is 4.42° altitude (<= 5° gate -> no_direct_sun);
+          // 08:00 IST (hourly[1]) is 17.38° altitude, ESE azimuth ~120° -> sun is on the right when heading north.
+          { legId: 'l1', durationMin: 10, lengthMeters: 1000, headingDeg: 0, timestampMs: weatherClear.hourly[1].timeMs },
+        ],
         lat: 12.9716,
         lon: 77.5946,
         hourly: weatherClear.hourly,
