@@ -244,6 +244,12 @@ importers:
       '@winterwise/modules':
         specifier: workspace:*
         version: link:../../packages/modules
+      '@winterwise/overview-api':
+        specifier: workspace:*
+        version: link:../../services/overview-api
+      '@winterwise/route-api':
+        specifier: workspace:*
+        version: link:../../services/route-api
       '@winterwise/shared':
         specifier: workspace:*
         version: link:../../services/shared
