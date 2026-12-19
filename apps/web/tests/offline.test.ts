@@ -20,37 +20,77 @@ function boot(files = assets) {
   const remove = vi.fn();
   const keys = vi.fn(async (): Promise<string[]> => []);
   const claim = vi.fn();
+  const showNotification = vi.fn();
+  const matchAll = vi.fn(async (): Promise<unknown[]> => []);
   const fetch = vi.fn();
   runInNewContext(renderWorker(files), {
     self: {
       location: { origin },
-      clients: { claim },
+      clients: { claim, matchAll },
+      registration: { showNotification },
       addEventListener(type: string, listener: (event: object) => void) {
         listeners[type] = listener;
       },
     },
     caches: { open, keys, delete: remove },
-    URL, Request, fetch,
+    URL,
+    Request,
+    fetch,
   });
   const lifecycle = (type: 'install' | 'activate') =>
-    new Promise<void>(resolve => listeners[type]({ waitUntil: resolve }));
+    new Promise<void>((resolve) => listeners[type]({ waitUntil: resolve }));
   function load(path: string, init: RequestInit = {}) {
     const request = new Request(new URL(path, origin), init);
     const respondWith = vi.fn();
     listeners.fetch({ request, respondWith });
     return respondWith.mock.calls[0]?.[0] as Promise<Response> | undefined;
   }
-  return { addAll, match, open, keys, remove, claim, fetch, lifecycle, load };
+  function push(data: object) {
+    return new Promise<void>((resolve) => listeners.push({ data: { json: () => data }, waitUntil: resolve }));
+  }
+  return {
+    push,
+    showNotification,
+    matchAll,
+    addAll,
+    match,
+    open,
+    keys,
+    remove,
+    claim,
+    fetch,
+    lifecycle,
+    load,
+  };
 }
 
 describe('offline shell', () => {
+  it('uses a private duplicate-collapsing tag and alerts a visible tab instead', async () => {
+    const worker = boot();
+    await worker.push({ alertId: 'event', text: 'private stop' });
+    expect(worker.showNotification).toHaveBeenCalledWith(
+      'WinterWise',
+      expect.objectContaining({ tag: 'event' }),
+    );
+    expect(JSON.stringify(worker.showNotification.mock.calls)).not.toContain('private stop');
+    const postMessage = vi.fn();
+    worker.matchAll.mockResolvedValue([{ visibilityState: 'visible', postMessage }]);
+    await worker.push({ alertId: 'foreground' });
+    expect(postMessage).toHaveBeenCalledOnce();
+    expect(worker.showNotification).toHaveBeenCalledTimes(1);
+  });
   it('precaches the shell and production bundles without credentials, redirects or stale HTTP responses', async () => {
     const worker = boot();
     await worker.lifecycle('install');
     const [requests] = worker.addAll.mock.calls[0];
-    expect(requests.map(r => new URL(r.url).pathname).sort()).toEqual([
-      '/assets/main-abc.js', '/assets/main-def.css', '/icons/icon-192.png',
-      '/icons/icon-512.png', '/icons/icon-maskable.png', '/index.html', '/manifest.webmanifest',
+    expect(requests.map((r) => new URL(r.url).pathname).sort()).toEqual([
+      '/assets/main-abc.js',
+      '/assets/main-def.css',
+      '/icons/icon-192.png',
+      '/icons/icon-512.png',
+      '/icons/icon-maskable.png',
+      '/index.html',
+      '/manifest.webmanifest',
     ]);
     for (const request of requests) {
       expect(request).toMatchObject({ credentials: 'omit', cache: 'reload', redirect: 'error' });
@@ -73,9 +113,16 @@ describe('offline shell', () => {
   it('leaves private, unknown, modified, and cross-origin requests to the browser', () => {
     const worker = boot();
     for (const path of [
-      '/v1/overview', '/v1/device', '/v1/fogbudget/plan', '/v1/trips/1/traffic',
-      '/assets/other.js', '/assets/main-abc.js.map', '/mockServiceWorker.js',
-      '/?receiptId=private', '/index.html?secret', 'https://another.test/index.html',
+      '/v1/overview',
+      '/v1/device',
+      '/v1/fogbudget/plan',
+      '/v1/trips/1/traffic',
+      '/assets/other.js',
+      '/assets/main-abc.js.map',
+      '/mockServiceWorker.js',
+      '/?receiptId=private',
+      '/index.html?secret',
+      'https://another.test/index.html',
     ]) {
       expect(worker.load(path)).toBeUndefined();
     }

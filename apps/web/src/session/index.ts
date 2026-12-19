@@ -17,7 +17,9 @@ interface SessionOptions {
 }
 
 function newCredential(): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2, '0')).join('');
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
 }
 
 function unauthorized(message: string) {
@@ -25,7 +27,11 @@ function unauthorized(message: string) {
 }
 
 /** One durable session per API base. Only the lock holder reads or rotates credentials. */
-export function createSessionClient({ baseUrl, fetchImpl = globalThis.fetch, now = Date.now }: SessionOptions): ApiClient {
+export function createSessionClient({
+  baseUrl,
+  fetchImpl = globalThis.fetch,
+  now = Date.now,
+}: SessionOptions): ApiClient {
   const key = baseUrl.replace(/\/+$/, '');
   const getToken = async () => (await session()).accessToken;
   const api = createApiClient({
@@ -33,9 +39,9 @@ export function createSessionClient({ baseUrl, fetchImpl = globalThis.fetch, now
     getToken,
     async fetchImpl(input, init) {
       const headers = new Headers(init?.headers);
-      // Contract v1.0.0 treats the whole /device path as public. Only POST is public.
+      // Contract v1.1.0 treats the whole /device path as public. Only POST is public.
       if (init?.method === 'DELETE' && input === key + '/v1/device' && !headers.has('authorization')) {
-        headers.set('authorization', 'Bearer ' + await getToken());
+        headers.set('authorization', 'Bearer ' + (await getToken()));
       }
       return fetchImpl(input, { ...init, headers, cache: 'no-store', redirect: 'error' });
     },
@@ -63,11 +69,13 @@ export function createSessionClient({ baseUrl, fetchImpl = globalThis.fetch, now
       // A retry must send the exact same old + new pair after a lost response,
       // including after the first tab closes. Never replace an unresolved proposal.
       const proposed = current.pending ?? explicit?.newRenewalCredential ?? newCredential();
-      if (proposed === current.renewalCredential || (explicit && (
-        explicit.accessToken !== current.accessToken ||
-        explicit.renewalCredential !== current.renewalCredential ||
-        explicit.newRenewalCredential !== proposed
-      ))) {
+      if (
+        proposed === current.renewalCredential ||
+        (explicit &&
+          (explicit.accessToken !== current.accessToken ||
+            explicit.renewalCredential !== current.renewalCredential ||
+            explicit.newRenewalCredential !== proposed))
+      ) {
         throw unauthorized('The renewal request does not match this device session.');
       }
       const body = RefreshDeviceRequestSchema.parse({
@@ -87,6 +95,6 @@ export function createSessionClient({ baseUrl, fetchImpl = globalThis.fetch, now
   return {
     ...api,
     createDevice: () => session(),
-    refreshDevice: async body => RefreshDeviceResponseSchema.parse(await session(body)),
+    refreshDevice: async (body) => RefreshDeviceResponseSchema.parse(await session(body)),
   };
 }

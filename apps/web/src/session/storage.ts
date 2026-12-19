@@ -1,4 +1,8 @@
-import { CreateDeviceResponseSchema, RefreshDeviceRequestSchema, type CreateDeviceResponse } from '@winterwise/contracts';
+import {
+  CreateDeviceResponseSchema,
+  RefreshDeviceRequestSchema,
+  type CreateDeviceResponse,
+} from '@winterwise/contracts';
 
 const STORE = 'devices';
 const RecordSchema = CreateDeviceResponseSchema.extend({

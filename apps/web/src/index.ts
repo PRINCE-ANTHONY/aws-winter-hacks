@@ -7,4 +7,3 @@ export const appMeta = {
   contractVersion: CONTRACT_VERSION,
   moduleCount: modules.length,
 } as const;
-

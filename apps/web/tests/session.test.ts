@@ -24,7 +24,10 @@ function locks() {
   return {
     request: vi.fn((name: string, task: () => Promise<unknown>) => {
       const result = (queues.get(name) ?? Promise.resolve()).then(() => task());
-      queues.set(name, result.catch(() => undefined));
+      queues.set(
+        name,
+        result.catch(() => undefined),
+      );
       return result;
     }),
   };
@@ -35,7 +38,9 @@ beforeEach(() => {
   vi.stubGlobal('navigator', { locks: locks() });
 });
 
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 function harness() {
   let now = start;
@@ -70,9 +75,15 @@ function harness() {
   return {
     options,
     tab: () => createSessionClient(options),
-    setAge: (ms: number) => { now = start + ms; },
-    loseNext: () => { loseResponse = true; },
-    revoke: () => { revoked = true; },
+    setAge: (ms: number) => {
+      now = start + ms;
+    },
+    loseNext: () => {
+      loseResponse = true;
+    },
+    revoke: () => {
+      revoked = true;
+    },
     created: () => creates,
     refreshes,
     requests,
@@ -85,8 +96,10 @@ describe('device sessions', () => {
     const [one, two] = [h.tab(), h.tab()];
     await Promise.all([one.listTrips(), two.listTrips()]);
     expect(navigator.locks.request).toHaveBeenCalled();
-    expect(h.requests.map(r => r.headers.get('authorization'))).toEqual([
-      null, 'Bearer token-' + start, 'Bearer token-' + start,
+    expect(h.requests.map((r) => r.headers.get('authorization'))).toEqual([
+      null,
+      'Bearer token-' + start,
+      'Bearer token-' + start,
     ]);
     expect((await indexedDB.databases()).length).toBeGreaterThan(0);
     vi.resetModules();
@@ -97,7 +110,7 @@ describe('device sessions', () => {
 
   it.each([20 * DAY - 1, 20 * DAY, 30 * DAY, 44 * DAY - 1])(
     'honors the supplied refresh window at age %i ms, including after token expiry',
-    async age => {
+    async (age) => {
       const h = harness();
       await h.tab().createDevice();
       h.setAge(age);
@@ -169,8 +182,12 @@ describe('device sessions', () => {
     await api.deleteDevice({ receiptId });
     h.revoke();
     await api.getDeletionStatus(receiptId);
-    expect(h.requests.map(r => r.headers.get('authorization'))).toEqual([null, 'Bearer token-' + start, null]);
-    expect(h.requests.every(r => r.cache === 'no-store')).toBe(true);
+    expect(h.requests.map((r) => r.headers.get('authorization'))).toEqual([
+      null,
+      'Bearer token-' + start,
+      null,
+    ]);
+    expect(h.requests.every((r) => r.cache === 'no-store')).toBe(true);
   });
 
   it('surfaces revocation without creating a replacement device or retrying the mutation', async () => {
@@ -181,7 +198,7 @@ describe('device sessions', () => {
     h.setAge(30 * DAY);
     await expect(h.tab().listTrips()).rejects.toMatchObject({ status: 401 });
     expect(h.created()).toBe(1);
-    expect(h.requests.map(r => r.method)).toEqual(['POST', 'DELETE', 'POST']);
+    expect(h.requests.map((r) => r.method)).toEqual(['POST', 'DELETE', 'POST']);
   });
 
   it('rejects invalid credentials before persisting or sending a protected request', async () => {
@@ -192,13 +209,16 @@ describe('device sessions', () => {
     expect(h.created()).toBe(1);
   });
 
-  it.each(['IndexedDB', 'Web Locks'])('fails closed without %s while keeping receipts public', async feature => {
-    const h = harness();
-    if (feature === 'Web Locks') vi.stubGlobal('navigator', {});
-    else vi.stubGlobal('indexedDB', undefined);
-    await expect(h.tab().listTrips()).rejects.toThrow(feature);
-    await h.tab().getDeletionStatus('0'.repeat(32));
-    expect(h.requests).toHaveLength(1);
-    expect(h.requests[0].headers.has('authorization')).toBe(false);
-  });
+  it.each(['IndexedDB', 'Web Locks'])(
+    'fails closed without %s while keeping receipts public',
+    async (feature) => {
+      const h = harness();
+      if (feature === 'Web Locks') vi.stubGlobal('navigator', {});
+      else vi.stubGlobal('indexedDB', undefined);
+      await expect(h.tab().listTrips()).rejects.toThrow(feature);
+      await h.tab().getDeletionStatus('0'.repeat(32));
+      expect(h.requests).toHaveLength(1);
+      expect(h.requests[0].headers.has('authorization')).toBe(false);
+    },
+  );
 });

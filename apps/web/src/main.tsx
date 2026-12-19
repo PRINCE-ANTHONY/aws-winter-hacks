@@ -15,6 +15,13 @@ async function start() {
       document.getElementById('offline-warning')?.removeAttribute('hidden');
     });
   }
-  root.render(<><p id="offline-warning" hidden>Offline installation failed.</p><App api={createSessionClient({baseUrl})} /></>);
+  root.render(
+    <>
+      <p id="offline-warning" hidden>
+        Offline installation failed.
+      </p>
+      <App api={createSessionClient({ baseUrl })} />
+    </>,
+  );
 }
-void start().catch(()=>root.render(<p role="alert">Unable to start WinterWise. Reload to retry.</p>));
+void start().catch(() => root.render(<p role="alert">Unable to start WinterWise. Reload to retry.</p>));

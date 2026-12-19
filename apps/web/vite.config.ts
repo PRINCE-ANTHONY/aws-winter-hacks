@@ -8,16 +8,21 @@ const publicFile = (name: string) => readFileSync(new URL('./public/' + name, im
 // Only compiled app code, styles, and the explicit public shell can enter Cache Storage.
 export function renderWorker(output: ReadonlyMap<string, string | Uint8Array>) {
   const worker = publicFile('sw.js').toString('utf8');
-  const shell = new Map([...output].filter(([name]) =>
-    name === 'index.html' || /^assets\/[\w.-]+\.(js|css)$/.test(name),
-  ));
-  for (const name of ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png']) {
+  const shell = new Map(
+    [...output].filter(([name]) => name === 'index.html' || /^assets\/[\w.-]+\.(js|css)$/.test(name)),
+  );
+  for (const name of [
+    'manifest.webmanifest',
+    'icons/icon-192.png',
+    'icons/icon-512.png',
+    'icons/icon-maskable.png',
+  ]) {
     shell.set(name, publicFile(name));
   }
   const paths = [...shell.keys()].sort();
   const digest = createHash('sha256').update(worker);
   for (const path of paths) digest.update(path).update(shell.get(path)!);
-  const manifest = { version: digest.digest('hex'), paths: paths.map(path => '/' + path) };
+  const manifest = { version: digest.digest('hex'), paths: paths.map((path) => '/' + path) };
   return worker.replace('self.__SHELL_MANIFEST__', JSON.stringify(manifest));
 }
 
@@ -41,7 +46,8 @@ export default {
       configureServer(server) {
         // Serve the installed MSW version at root scope without copying it to the production build.
         server.middlewares.use((request, response, next) => {
-          if (request.method !== 'GET' || request.url?.split('?')[0] !== '/mockServiceWorker.js') return next();
+          if (request.method !== 'GET' || request.url?.split('?')[0] !== '/mockServiceWorker.js')
+            return next();
           const file = createRequire(import.meta.url).resolve('msw/mockServiceWorker.js');
           response.setHeader('Content-Type', 'text/javascript');
           response.setHeader('Cache-Control', 'no-store');
