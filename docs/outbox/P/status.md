@@ -1,13 +1,11 @@
 # status
-cycle: 6
+cycle: 7
 sha: pending-commit
 done:
-  - Added API Gateway HTTP API v2 routers (services/overview-api/src/handler.ts and services/route-api/src/handler.ts) with strict CORS handling
-  - Added cross-owner full-backend integration test (tests/integration/c6-full-backend.test.ts) connecting P overview-api + route-api with Z tracker-api + tracker-tick over one shared store
-  - Found and filed real cross-service integration bug: docs/outbox/P/REQ-3-to-Z.md (TRACKSTATE partition key must be DEVICE#id per spec 6.2, not TRIP#deviceId#tripId)
-  - Updated docs/CONTRACT.md (section 7: CONTRACT_VERSION 1.1.0 notes) and root README.md
+  - Added tests/edge/c7-router-and-tracker-hardening.test.ts (delete-only allowedOps enforcement on tracker-api allowlist, HTTP v2 CORS preflight & foreign origin rejection, oversized body & malformed JSON 400, unknown route 404, inverted road range 422, full write-spy scan confirming zero Google-derived fields persisted)
+  - Ready for final integration once Z addresses REQ-3-to-Z.md (TRACKSTATE pk) and A pushes apps/web
 tests_added:
-  - tests/integration/c6-full-backend.test.ts
+  - tests/edge/c7-router-and-tracker-hardening.test.ts
 requests:
   - docs/outbox/P/REQ-3-to-Z.md
 replies:
