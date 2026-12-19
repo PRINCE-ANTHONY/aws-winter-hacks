@@ -1,15 +1,21 @@
 # status
-cycle: 6
-sha: 01fd6bb
+cycle: 10
+sha: 00f1c61
 done:
-  - Added C6 edge-catalog #13/#14 boundary test suite in packages/core/tests/sun/edge-boundaries.test.ts: overcast gate strictly at avgSunFactor <= 0.30, |R - L| = 0.10 * (R + L) exact boundary, rain override precedence over zero and no_useful_sun, DST offset-transition rejection (America/New_York 2026-03-08), non-merging adjacent helper slots, finish < endMs gate, exact 336 m shortcut switch, and worst-case full-day 143-start x 400-cell (~22.8M pairs) benchmark (118.1 ms host elapsed)
-  - Fixed IEEE-754 rounding slip at exact |R - L| = 0.10 * (R + L) in packages/core/src/sun/sunside.ts (PREFERENCE_MARGIN - 1e-12 guard)
+  - Fulfilled A's docs/outbox/A/REQ-3-to-H.md with live async loaders in @winterwise/modules (zero React runtime dependency added; Component stays pure/synchronous matching apps/web ModuleHost)
+  - Added loadFogModeView (GET /v1/fogmode/{id}/status, fails closed to bandOnly without leaking internal error details)
+  - Added loadDhoopShiftView (GET /v1/terrace matching trip.terraceId, returns explicit unknown when hourly weather is missing; never fabricates weather)
+  - Added loadSunSideView (uses shared hourly series when supplied)
+  - Updated DhoopShiftModule and FogModeModule synchronous fallback messaging to point clearly to the live loaders and missing hourly series
+  - Added 4 unit tests in packages/modules/tests/live-loaders.test.ts
+  - Posted docs/outbox/H/REPLY-3-to-A.md and filed docs/outbox/H/REQ-1-to-P.md requesting additive hourly?: HourlyWeather[] on OverviewResponse and ModuleProps
 tests_added:
   - packages/core/tests/sun/sun.test.ts
   - packages/core/tests/sun/dhoopshift.test.ts
   - packages/core/tests/sun/edge-boundaries.test.ts
   - packages/modules/tests/modules.test.ts
   - packages/modules/tests/hardening.test.ts
-requests: []
+  - packages/modules/tests/live-loaders.test.ts
+requests: [REQ-1-to-P.md]
 blocked_on: [none]
 status: READY
