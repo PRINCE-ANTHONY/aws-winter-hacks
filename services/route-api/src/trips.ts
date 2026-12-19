@@ -730,3 +730,32 @@ export async function handleDeleteTrip(
   }
 }
 
+/**
+ * Internal IAM operation (spec v3.7 §5.2 & §11.4): erases all route-owned items for a device.
+ * Never uses device tokens (works after PROFILE is marked deleting / tokenVersion incremented).
+ * Never touches PROFILE.
+ */
+export async function eraseDeviceTrips(store: DocumentStore, deviceId: string): Promise<{ deletedTrips: number }> {
+  const devPk = devicePk(deviceId);
+  const pointers = await store.queryPrefix(devPk, 'TRIP#', { consistentRead: true });
+  let deletedTrips = 0;
+
+  for (const ptr of pointers) {
+    const tripId = String(ptr.tripId);
+    const pk = tripPk(deviceId, tripId);
+    const legs = await store.queryPrefix(pk, 'LEG#', { consistentRead: true });
+    const actions: TxAction[] = [
+      { kind: 'delete', key: { pk, sk: SK.HEADER }, itemType: 'HEADER' },
+      { kind: 'delete', key: { pk, sk: SK.PLAN }, itemType: 'PLAN' },
+      { kind: 'delete', key: { pk: devPk, sk: SK.tripPointer(tripId) }, itemType: 'TRIP#' },
+      ...legs.map((l): TxAction => ({ kind: 'delete', key: { pk, sk: l.sk }, itemType: 'LEG#' })),
+    ];
+    // Batch under DynamoDB 100-item tx limit (max 27 items per trip).
+    const writer = new ItemWriter(store, routeApiAllowList);
+    await writer.transactWrite(deviceId, actions, { allowWithoutProfileCheck: true });
+    deletedTrips++;
+  }
+
+  return { deletedTrips };
+}
+
