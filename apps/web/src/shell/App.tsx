@@ -42,9 +42,9 @@ function ModuleHost({
       descriptor.id === 'fogmode'
         ? loadFogModeView(data)
         : descriptor.id === 'dhoopshift'
-          ? loadDhoopShiftView(data)
+          ? loadDhoopShiftView(data, { hourly: data.hourly })
           : descriptor.id === 'sunside'
-            ? loadSunSideView(data)
+            ? loadSunSideView(data, { hourly: data.hourly })
             : undefined;
     if (!task) return;
     void task
@@ -55,7 +55,7 @@ function ModuleHost({
     return () => {
       active = false;
     };
-  }, [descriptor, data.trip, data.plan, data.weather, data.api, online, isReact]);
+  }, [descriptor, data.trip, data.plan, data.weather, data.hourly, data.terraces, data.api, online, isReact]);
 
   if (isReact) return output;
   const view = loadedView ?? syncView;
@@ -318,7 +318,15 @@ export function App({ api, now = Date.now, descriptors = moduleList, mock = fals
             key={current.id}
             descriptor={current}
             online={online}
-            data={{ trip, weather, plan: overview.plan ?? undefined, api, now }}
+            data={{
+              trip,
+              weather,
+              plan: overview.plan ?? undefined,
+              hourly: overview.hourlyWeather,
+              terraces: overview.terraces,
+              api,
+              now,
+            }}
           />
         )}
       </main>

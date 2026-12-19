@@ -76,6 +76,8 @@ describe('web shell', () => {
     expect(seen).toHaveBeenCalledWith({
       trip: overview.resolvedTrip,
       weather: overview.weather,
+      hourly: undefined,
+      terraces: [],
       api,
       now,
       plan: undefined,
@@ -158,14 +160,23 @@ describe('web shell', () => {
         },
       ],
     }));
+    const hourlyWeather = [
+      {
+        timeMs: plan20000840.targetMs + 3600000,
+        dniWm2: 500,
+        cloudCoverPct: 10,
+        visibilityMetres: 10000,
+        precipProbPct: 0,
+      },
+    ];
     const api = {
       ...createApiClient({ baseUrl: 'https://test.invalid' }),
-      getOverview: vi.fn(async () => ({ ...overview, resolvedTrip: tripWithReturn })),
+      getOverview: vi.fn(async () => ({ ...overview, resolvedTrip: tripWithReturn, hourlyWeather })),
       listTerraces,
     };
     render(<App api={api} now={now} />);
-    expect(await screen.findByText(/hourly weather series missing/i)).toBeTruthy();
     await waitFor(() => expect(listTerraces).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByText(/pending load via loadDhoopShiftView/i)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/hourly weather series missing/i)).toBeNull());
   });
 });
