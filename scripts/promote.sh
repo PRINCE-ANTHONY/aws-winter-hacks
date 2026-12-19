@@ -16,6 +16,7 @@ ticket() { # $1 owner  $2 reason  $3 branch
 echo "== 0. verify backup tip is green =="
 git checkout -q -B verify origin/backup
 pnpm install --frozen-lockfile=false && pnpm test:all > "$LOG/backup-verify.log" 2>&1 || { echo "backup tip is RED. Stop and fix."; exit 1; }
+git checkout -q -- pnpm-lock.yaml 2>/dev/null || true
 echo "== 1. fast-forward main to the verified backup (previous stable) =="
 git push origin origin/backup:refs/heads/main
 echo "== 2. integrate one branch at a time onto a scratch branch, gating each =="
