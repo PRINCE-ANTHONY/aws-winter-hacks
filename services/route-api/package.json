@@ -15,11 +15,12 @@
   "dependencies": {
     "@winterwise/contracts": "workspace:*",
     "@winterwise/core": "workspace:*",
-    "@winterwise/shared": "workspace:*"
+    "@winterwise/shared": "workspace:*",
+    "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@types/node": "^22.10.0",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }
 }
-
