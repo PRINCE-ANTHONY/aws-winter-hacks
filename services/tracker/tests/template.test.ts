@@ -1,0 +1,37 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+describe('services/tracker nested SAM template invariants (spec 5.1, 5.3, 14)', () => {
+  const tpl = readFileSync(new URL('../template.yaml', import.meta.url), 'utf8');
+
+  it('declares required root params TableName and StageName and all 3 tracker functions', () => {
+    expect(tpl).toContain('TableName:');
+    expect(tpl).toContain('StageName:');
+    expect(tpl).toContain('TrackerApiFunction:');
+    expect(tpl).toContain('TrackerTickFunction:');
+    expect(tpl).toContain('TrackerSweepFunction:');
+  });
+
+  it('scopes iam:PassRole ONLY to tracker-api and zero scheduler perms on tracker-tick', () => {
+    const apiBlock = tpl.slice(tpl.indexOf('TrackerApiFunction:'), tpl.indexOf('TrackerTickFunction:'));
+    const tickBlock = tpl.slice(tpl.indexOf('TrackerTickFunction:'), tpl.indexOf('TrackerSweepFunction:'));
+    const sweepBlock = tpl.slice(tpl.indexOf('TrackerSweepFunction:'), tpl.indexOf('MaintSchedulerInvokeRole:'));
+
+    expect(apiBlock).toContain('iam:PassRole');
+    expect(apiBlock).toContain('scheduler:CreateSchedule');
+    expect(tickBlock).not.toContain('scheduler:');
+    expect(tickBlock).not.toContain('iam:PassRole');
+    expect(tickBlock).toContain('MaximumRetryAttempts: 0');
+    expect(sweepBlock).toContain('DynamoDBReadPolicy');
+    expect(sweepBlock).not.toContain('DynamoDBCrudPolicy');
+    expect(sweepBlock).toContain('scheduler:ListSchedules');
+  });
+
+  it('declares winterwise-maint schedules and CloudWatch alarms', () => {
+    expect(tpl).toContain('MaintenanceDrainSchedule:');
+    expect(tpl).toContain('DailySweepSchedule:');
+    expect(tpl).toContain('TickErrorsAlarm:');
+    expect(tpl).toContain('TickThrottlesAlarm:');
+    expect(tpl).toContain('StaleHeartbeatAlarm:');
+  });
+});

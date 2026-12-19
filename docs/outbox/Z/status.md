@@ -1,16 +1,22 @@
 # status
-cycle: 2
-sha: 74e4398
+cycle: 3
+sha: aa5f39b
 done:
-  - 10-rule Fog Mode status table (all 27 freshness x movement x schedule combos hit exactly one rule, incl. Lost + Stationary + dwell = Rule 1), mode stationary thresholds (bus 10/20, train 5/15, metro 3/10), scheduled dwell definition, freshness T1=7/T2=17 with future-timestamp rejection, observation precedence (live clock never reset by manual reports)
-  - Shared delay model (8.2): mu0 (official 2, app 4, manual 5), +2 bump for rules 5/6, cap 25, fresh/stale delayHat + Exp(mu), lost max(delayHat, prior), bus ETA high-end growth 0.5*g for manual/stale/lost
-  - journeyOnTime (8.3): conditional remaining time on current leg (F(e)=1 -> 1 min), shared stream keys with planner (2000 trials = indices 0..1999 of 5000), known dated vehicle boarding cutoff + confirmed hold + 2 misses -> +2*headway, unrounded labels, latch/re-alert/clear state machine with band-only suppression, push gating
-  - Assumed progress timeline resolver (8.4) with missing/overlap/unconfirmed states
-  - Alternatives scoring & ranking (8.5): stop+service dedupe, 70% inclusive, +10 when not Lost, max 3 never padded, late group separate, distinct no_matches vs provider_failure
-  - Synthetic replay fixtures under fixtures/transit/missed-transfer.ts
+  - Exported Fog Mode core helpers from packages/core/src/sim/index.ts (no barrel collision with H's sun exports)
+  - Updated services/tracker-api/src/allowlist.ts (RUN lifecycle attributes + delete-only cleanup targets; tick-only attrs & TRACK#.live blocked)
+  - Expanded nested SAM template services/tracker/template.yaml (TrackerApiFunction, TrackerTickFunction, TrackerSweepFunction, winterwise-maint 1-min + daily schedules, PassRole scoped strictly to tracker-api, no scheduler perms on tick, read-only sweep, CloudWatch alarms)
+  - Implemented services/tracker-api (7-item start txn, 5-slot cap, <=46-char schedule name with full deviceId in input, 300 KB cap, forbidden Google-field stripping, stop/switch/undo epochs, status, progress & manual report bumping manualRev with MUT# replay/stale, push CRUD, internal stop/endTrip/recreate/reconcile/eraseTrip/eraseDevice)
+  - Implemented services/tracker-tick (maintenance drain vs trip tick, >120s drop, recover first, conditional lease, cold-container Routes fetch + 5-min in-memory cache, 2000-trial sim, 19-item commit, manualRev/epoch recompute once, failStreak>=2 visible stop, atomic deliveryRev per-destination leases, 404/410 push removal, WORK#SEND cleanup, horizon endTrip)
+  - Implemented services/tracker-sweep (zero write rights, lists winterwise-trips w-* only, invokes reconcile for orphan/missing schedule/stuck run/leaked slot)
+  - Synced origin/backup (stable-c4, CONTRACT_VERSION 1.1.0; P resolved all items of REQ-1-to-P.md) cleanly with zero conflicts and zero redo tickets
 tests_added:
-  - packages/core/tests/sim/fogmode.test.ts
+  - services/tracker/tests/template.test.ts
+  - services/tracker-api/tests/tracker-api.test.ts
+  - services/tracker-tick/tests/tracker-tick.test.ts
+  - services/tracker-sweep/tests/tracker-sweep.test.ts
 requests:
-  - docs/outbox/Z/REQ-1-to-P.md
+  - docs/outbox/Z/REQ-2-to-P.md
+resolved:
+  - docs/outbox/Z/REQ-1-to-P.md (via docs/outbox/P/REPLY-1-to-Z.md, CONTRACT_VERSION 1.1.0)
 blocked_on: [none]
 status: READY
