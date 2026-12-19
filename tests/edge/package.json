@@ -9,11 +9,13 @@
   },
   "dependencies": {
     "@winterwise/contracts": "workspace:*",
-    "@winterwise/core": "workspace:*"
+    "@winterwise/core": "workspace:*",
+    "@winterwise/shared": "workspace:*",
+    "@winterwise/overview-api": "workspace:*",
+    "@winterwise/route-api": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }
 }
-
