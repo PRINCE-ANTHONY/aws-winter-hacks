@@ -31,14 +31,6 @@ const DEFAULT_TRACKER_TRIALS = 2000;
 const MINUTE_MS = 60_000;
 const EPS = 1e-12;
 
-interface LiveTrackExtended extends LiveTrackMap {
-  scheduledDepartureMs?: number;
-  boardingCutoffMs?: number;
-  confirmedHoldUntilMs?: number;
-  headwayMin?: number;
-  vehicleKnown?: boolean;
-}
-
 export type KnownVehicleBoardingResult =
   | {
       readonly status: 'BOARDED';
@@ -235,9 +227,7 @@ export function simulateJourneyDetailed(
         }
       }
 
-      const track = state.trackByLegId[leg.legId] as
-        | { live?: LiveTrackExtended; manual?: ManualTrackMap }
-        | undefined;
+      const track = state.trackByLegId[leg.legId];
       const eff = selectEffectiveObservation(track?.live, track?.manual);
       const timetable = mergedTt.get(leg.legId) ?? null;
 
