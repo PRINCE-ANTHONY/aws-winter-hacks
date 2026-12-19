@@ -1,17 +1,15 @@
 # status
-cycle: 1
-sha: 85192c1
+cycle: 2
+sha: 74e4398
 done:
-  - Counter-based RNG (Philox4x32-10 with published Random123 zero and pi KAT vectors), pure-TS SHA-256 length-prefixed stream key derivation, pinned normalCdf and invNormal (Acklam + Halley refinement)
-  - Triangular distributions (constant leg guard when high===low, validation 0 <= low <= mode <= high), Gaussian copula (rho=0.6), shared fog factor G (E[G]≈1.00125), weatherFactor (visibility m->km once, PM2.5 bands, partial/none quality)
-  - FogBudget candidate scan ([max(now+1min, cutoff-2h), cutoff] widening in 60-min steps up to 6h, exact boarding boundaries, now-candidate rule), shared boardTimetable (R5-7 LATE vs UNKNOWN rules), all 8 outcomes, margin rule, UNKNOWN band/note formatting
-  - Synthetic overtaking-express fixture under fixtures/transit/overtaking-express.ts
-  - Filed docs/outbox/Z/REQ-1-to-P.md for optional DatedDepartures.arrivalsMs and LiveTrackMap C2 fields (item 3 item-writer already landed in stable-c2)
-  - Synced origin/backup (stable-c2) cleanly with zero conflicts and zero redo tickets
+  - 10-rule Fog Mode status table (all 27 freshness x movement x schedule combos hit exactly one rule, incl. Lost + Stationary + dwell = Rule 1), mode stationary thresholds (bus 10/20, train 5/15, metro 3/10), scheduled dwell definition, freshness T1=7/T2=17 with future-timestamp rejection, observation precedence (live clock never reset by manual reports)
+  - Shared delay model (8.2): mu0 (official 2, app 4, manual 5), +2 bump for rules 5/6, cap 25, fresh/stale delayHat + Exp(mu), lost max(delayHat, prior), bus ETA high-end growth 0.5*g for manual/stale/lost
+  - journeyOnTime (8.3): conditional remaining time on current leg (F(e)=1 -> 1 min), shared stream keys with planner (2000 trials = indices 0..1999 of 5000), known dated vehicle boarding cutoff + confirmed hold + 2 misses -> +2*headway, unrounded labels, latch/re-alert/clear state machine with band-only suppression, push gating
+  - Assumed progress timeline resolver (8.4) with missing/overlap/unconfirmed states
+  - Alternatives scoring & ranking (8.5): stop+service dedupe, 70% inclusive, +10 when not Lost, max 3 never padded, late group separate, distinct no_matches vs provider_failure
+  - Synthetic replay fixtures under fixtures/transit/missed-transfer.ts
 tests_added:
-  - packages/core/tests/sim/rng.test.ts
-  - packages/core/tests/sim/distributions.test.ts
-  - packages/core/tests/sim/planner.test.ts
+  - packages/core/tests/sim/fogmode.test.ts
 requests:
   - docs/outbox/Z/REQ-1-to-P.md
 blocked_on: [none]
