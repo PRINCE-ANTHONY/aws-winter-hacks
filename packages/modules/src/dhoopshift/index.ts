@@ -138,16 +138,18 @@ export function buildDhoopShiftView(input: DhoopShiftViewInput): DhoopShiftView 
   ];
 
   const ariaLabel = `DhoopShift drying planner for ${input.trip.name}`;
+  const accessibility = {
+    role: 'region' as const,
+    ariaLabel,
+    ariaLive: 'polite' as const,
+    mobileTouchTargetPx: MIN_TOUCH_TARGET_PX,
+    keyboardHint: 'Use arrow keys to adjust helper slots and Enter to confirm terrace edits.',
+  };
   return {
     id: 'dhoopshift',
     title: 'DhoopShift',
     estimateLabel: LOCAL_ESTIMATE_LABEL,
-    accessibility: {
-      role: 'region',
-      ariaLabel,
-      ariaLive: 'polite',
-      mobileTouchTargetPx: MIN_TOUCH_TARGET_PX,
-    },
+    accessibility,
     metrics,
     warnings,
     result,
@@ -159,7 +161,7 @@ export function buildDhoopShiftView(input: DhoopShiftViewInput): DhoopShiftView 
       isEditableSuggestion: win.isSuggestionOnly,
       effectiveSunHoursLabel,
     },
-    html: renderSafeSectionHtml('DhoopShift', LOCAL_ESTIMATE_LABEL, ariaLabel, metrics, warnings),
+    html: renderSafeSectionHtml('DhoopShift', LOCAL_ESTIMATE_LABEL, ariaLabel, metrics, warnings, accessibility),
   };
 }
 

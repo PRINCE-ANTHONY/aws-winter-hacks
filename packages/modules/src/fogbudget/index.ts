@@ -200,17 +200,18 @@ export function buildFogBudgetView(input: FogBudgetViewInput): FogBudgetView {
   ];
 
   const ariaLabel = `FogBudget departure planner for ${input.trip.name}`;
+  const accessibility = {
+    role: 'region' as const,
+    ariaLabel,
+    ariaLive: 'polite' as const,
+    mobileTouchTargetPx: MIN_TOUCH_TARGET_PX,
+    keyboardHint: 'Use left/right arrows on the departure slider to re-evaluate each candidate.',
+  };
   return {
     id: 'fogbudget',
     title: 'FogBudget',
     estimateLabel: LOCAL_ESTIMATE_LABEL,
-    accessibility: {
-      role: 'region',
-      ariaLabel,
-      ariaLive: 'polite',
-      mobileTouchTargetPx: MIN_TOUCH_TARGET_PX,
-      keyboardHint: 'Use left/right arrows on the departure slider to re-evaluate each candidate.',
-    },
+    accessibility,
     metrics,
     warnings,
     trafficModelWarning,
@@ -224,7 +225,7 @@ export function buildFogBudgetView(input: FogBudgetViewInput): FogBudgetView {
       trafficModelWarning,
       wQuality: wf.quality,
     },
-    html: renderSafeSectionHtml('FogBudget', LOCAL_ESTIMATE_LABEL, ariaLabel, metrics, warnings),
+    html: renderSafeSectionHtml('FogBudget', LOCAL_ESTIMATE_LABEL, ariaLabel, metrics, warnings, accessibility),
   };
 }
 

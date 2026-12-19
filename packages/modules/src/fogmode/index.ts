@@ -129,16 +129,18 @@ export function buildFogModeView(status: FogModeStatusResponse): FogModeView {
     ? 'Authoritative server estimate (band-only)'
     : 'Authoritative server tracker';
   const ariaLabel = `Fog Mode live journey tracker for trip ${status.tripId}`;
+  const accessibility = {
+    role: 'status' as const,
+    ariaLabel,
+    ariaLive: 'assertive' as const,
+    mobileTouchTargetPx: MIN_TOUCH_TARGET_PX,
+    keyboardHint: 'Use Tab/Enter to confirm alternative switches, undo, or submit manual reports.',
+  };
   return {
     id: 'fogmode',
     title: 'Fog Mode',
     estimateLabel,
-    accessibility: {
-      role: 'status',
-      ariaLabel,
-      ariaLive: 'assertive',
-      mobileTouchTargetPx: MIN_TOUCH_TARGET_PX,
-    },
+    accessibility,
     metrics,
     warnings,
     displayProbability,
@@ -153,7 +155,7 @@ export function buildFogModeView(status: FogModeStatusResponse): FogModeView {
       alternatives,
       stopBanner,
     },
-    html: renderSafeSectionHtml('Fog Mode', estimateLabel, ariaLabel, metrics, warnings),
+    html: renderSafeSectionHtml('Fog Mode', estimateLabel, ariaLabel, metrics, warnings, accessibility),
   };
 }
 

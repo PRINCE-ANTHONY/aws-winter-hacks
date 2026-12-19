@@ -107,16 +107,18 @@ export function buildSunSideView(input: SunSideViewInput): SunSideView {
   ];
 
   const ariaLabel = `SunSide seat recommendation for ${input.trip.name}`;
+  const accessibility = {
+    role: 'region' as const,
+    ariaLabel,
+    ariaLive: 'polite' as const,
+    mobileTouchTargetPx: MIN_TOUCH_TARGET_PX,
+    keyboardHint: 'Toggle winter warmth / summer shade with Space or Enter.',
+  };
   return {
     id: 'sunside',
     title: 'SunSide',
     estimateLabel: LOCAL_ESTIMATE_LABEL,
-    accessibility: {
-      role: 'region',
-      ariaLabel,
-      ariaLive: 'polite',
-      mobileTouchTargetPx: MIN_TOUCH_TARGET_PX,
-    },
+    accessibility,
     metrics,
     warnings,
     result,
@@ -126,7 +128,7 @@ export function buildSunSideView(input: SunSideViewInput): SunSideView {
       segmentsCount: segments.length,
       excludedUndergroundCount,
     },
-    html: renderSafeSectionHtml('SunSide', LOCAL_ESTIMATE_LABEL, ariaLabel, metrics, warnings),
+    html: renderSafeSectionHtml('SunSide', LOCAL_ESTIMATE_LABEL, ariaLabel, metrics, warnings, accessibility),
   };
 }
 

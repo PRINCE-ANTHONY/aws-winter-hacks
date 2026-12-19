@@ -65,7 +65,11 @@ export function renderSafeSectionHtml(
   ariaLabel: string,
   metrics: readonly ModuleMetric[],
   warnings: readonly string[],
+  options?: { role?: AccessibilityMeta['role']; ariaLive?: AccessibilityMeta['ariaLive']; keyboardHint?: string },
 ): string {
+  const role = options?.role ?? 'region';
+  const ariaLiveAttr = options?.ariaLive ? ` aria-live="${escapeText(options.ariaLive)}"` : '';
+  const keyboardAttr = options?.keyboardHint ? ` data-keyboard-hint="${escapeText(options.keyboardHint)}"` : '';
   const metricItems = metrics
     .map(
       (m) =>
@@ -77,5 +81,5 @@ export function renderSafeSectionHtml(
   const warningItems = warnings
     .map((w) => `<p role="note">${escapeText(w)}</p>`)
     .join('');
-  return `<section role="region" aria-label="${escapeText(ariaLabel)}" data-min-target-px="${MIN_TOUCH_TARGET_PX}"><h2>${escapeText(title)}</h2><p>${escapeText(estimateLabel)}</p><ul>${metricItems}</ul>${warningItems}</section>`;
+  return `<section role="${escapeText(role)}"${ariaLiveAttr} aria-label="${escapeText(ariaLabel)}" data-min-target-px="${MIN_TOUCH_TARGET_PX}" data-mobile-layout="stack"${keyboardAttr}><h2>${escapeText(title)}</h2><p>${escapeText(estimateLabel)}</p><ul>${metricItems}</ul>${warningItems}</section>`;
 }
