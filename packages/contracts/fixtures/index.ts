@@ -46,6 +46,7 @@ export const overtakingExpress: PlanInput = {
       legId: 'bus-exp-1',
       serviceDate: BASE_DATE,
       departuresMs: [ist(BASE_DATE, '08:00'), ist(BASE_DATE, '08:10')],
+      arrivalsMs: [ist(BASE_DATE, '08:55'), ist(BASE_DATE, '08:30')],
       coverageEndMs: ist(BASE_DATE, '12:00'),
       source: 'replay',
     },

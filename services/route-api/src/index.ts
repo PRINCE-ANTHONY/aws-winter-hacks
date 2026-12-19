@@ -1,2 +1,25 @@
 export { routeApiAllowList } from './allowlist';
-
+export {
+  hasDstTransitionOnLocalDate,
+  handleListTrips,
+  handleGetTrip,
+  handleCreateTrip,
+  handleUpdateTrip,
+  handleReplaceLegs,
+  handleDuplicateTrip,
+  handleDeleteTrip,
+  type RouteHandlerCtx,
+} from './trips';
+export {
+  SCENARIO_TTL_MS,
+  MAX_WEATHER_AGE_MS,
+  signScenario,
+  verifyScenario,
+  handleComputePlan,
+  handleCommitChoice,
+  handleGetPlan,
+  handleGetTripTraffic,
+  type RoadLegBounds,
+  type RoadBoundsFetcher,
+  type SignedScenarioPayload,
+} from './plan';

@@ -75,13 +75,22 @@ export const LegDefSchema = z.object({
   scheduledEndMs: EpochMsSchema.optional(),
 });
 
-export const DatedDeparturesSchema = z.object({
-  legId: z.string().min(1),
-  serviceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  departuresMs: z.array(EpochMsSchema),
-  coverageEndMs: EpochMsSchema,
-  source: z.enum(['gtfs_static', 'replay', 'manual']).default('gtfs_static'),
-});
+export const DatedDeparturesSchema = z
+  .object({
+    legId: z.string().min(1),
+    serviceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    departuresMs: z.array(EpochMsSchema),
+    /** Optional per-departure scheduled arrival instants (REQ-1 from Z). */
+    arrivalsMs: z.array(EpochMsSchema).optional(),
+    coverageEndMs: EpochMsSchema,
+    source: z.enum(['gtfs_static', 'replay', 'manual']).default('gtfs_static'),
+  })
+  .refine(
+    (d) =>
+      d.arrivalsMs === undefined ||
+      (d.arrivalsMs.length === d.departuresMs.length && d.arrivalsMs.every((arr, i) => arr >= d.departuresMs[i])),
+    { message: 'arrivalsMs must match departuresMs length with arrivalsMs[i] >= departuresMs[i]' },
+  );
 
 // --- Trip & revisions (spec 6.1) ---
 
@@ -257,6 +266,12 @@ export const LiveTrackMapSchema = z.object({
   stationaryMin: NonNegMinutesSchema.optional(),
   inScheduledDwell: z.boolean().optional(),
   liveEtaMin: NonNegMinutesSchema.optional(),
+  /** Additive fields for spec §8.1 & §8.3 dated-vehicle boarding cutoffs (REQ-1 from Z). */
+  scheduledDepartureMs: EpochMsSchema.optional(),
+  boardingCutoffMs: EpochMsSchema.optional(),
+  confirmedHoldUntilMs: EpochMsSchema.optional(),
+  headwayMin: NonNegMinutesSchema.optional(),
+  vehicleKnown: z.boolean().optional(),
   source: ObservationSourceSchema,
   vehicleId: z.string().optional(),
 });

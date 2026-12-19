@@ -1,13 +1,15 @@
 # status
-cycle: 1
-sha: 7e88816
+cycle: 2
+sha: 889a457
 done:
-  - Implemented pure-TS solar geometry (SunCalc v1.9.0-equivalent equations, single south-to-compass bearing conversion, ENU sun ray, terrace rotation, ray-box slab test with parallel axes and 5° gate) in packages/core/src/sun/geometry.ts
-  - Implemented Meinel clear-sky DNI, six-minute-offset preceding-hour mean, beam ratio with 20 W/m² zero-weight guard, whole-window cloud fallback ("fog not captured"), and step-over-preceding-hour lookup in packages/core/src/sun/beam.ts
-  - Implemented SunSide seat recommendation with vertical-window exposure formula, 1e-9 leakage guard, exact spec 10.2 decision order, overcast 0.30 gate, and segment duration allocation helper in packages/core/src/sun/sunside.ts
-  - Updated packages/core/tests/sun/stub.test.ts timestamp from 07:00 IST (4.42° altitude <= 5° gate) to 08:00 IST (17.38° altitude) and added 17 unit tests in packages/core/tests/sun/sun.test.ts
+  - Implemented DhoopShift engine in packages/core/src/sun/dhoopshift.ts: zoned local midnight bounds (rejecting offset transitions and cross-midnight windows), 10-minute grid, usable-cell generation bounded to 400 sorted by cellId, piecewise-linear prefix-sum exposure with integer micro-hours, move time dist/0.8 + 180s rounded up to the grid, helper-slot and finish < end checks
+  - Implemented one-step shortcut when outer bounding diagonal of usable cells <= 336 m and exact exhaustive fallback with identical tie-breaks (earlier m, lower fromCellId, lower toCellId)
+  - Implemented rain override (>= 40% rain_warn, >= 60% rain_avoid suppressing move), states unavailable / unknown / zero / no_useful_sun (< 0.5 eff sun h) / ok, and cloud fallback label propagation ("fog not captured")
+  - Added browser web worker entry in packages/core/src/sun/dhoopshift.worker.ts
+  - Added 15 unit + property tests in packages/core/tests/sun/dhoopshift.test.ts including 300 generated terraces proving shortcut === exhaustive (with tie-breaks), multi-step exhaustive move test (400 m -> 2 steps), and worker handler parity test
 tests_added:
   - packages/core/tests/sun/sun.test.ts
+  - packages/core/tests/sun/dhoopshift.test.ts
 requests: []
 blocked_on: [none]
 status: READY
