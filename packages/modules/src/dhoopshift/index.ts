@@ -174,9 +174,10 @@ export interface LoadDhoopShiftOptions {
 }
 
 /**
- * Live async loader for DhoopShift (fulfills A REQ-3-to-H):
- * Loads terraces via GET /v1/terrace, matches trip.terraceId, and passes through
- * any shared hourly series. Never fabricates missing hourly weather (returns unknown).
+ * Live async loader for DhoopShift (fulfills A REQ-3-to-H, wired to CONTRACT 1.2.0):
+ * Reuses props.terraces when supplied (avoiding an extra GET /v1/terrace round-trip),
+ * otherwise calls api.listTerraces() and matches trip.terraceId. Uses options.hourly
+ * or props.hourly; never fabricates missing hourly weather (returns unknown).
  */
 export async function loadDhoopShiftView(
   props: ModuleProps,
@@ -184,40 +185,53 @@ export async function loadDhoopShiftView(
 ): Promise<DhoopShiftView> {
   let matchedTerrace: Terrace | null = null;
   if (props.trip.terraceId) {
-    try {
-      const list = await props.api.listTerraces();
-      matchedTerrace = list.items.find((t) => t.terraceId === props.trip.terraceId) ?? null;
-    } catch {
-      matchedTerrace = null;
+    if (props.terraces) {
+      matchedTerrace = props.terraces.find((t) => t.terraceId === props.trip.terraceId) ?? null;
+    }
+    if (!matchedTerrace) {
+      try {
+        const list = await props.api.listTerraces();
+        matchedTerrace = list.items.find((t) => t.terraceId === props.trip.terraceId) ?? null;
+      } catch {
+        matchedTerrace = null;
+      }
     }
   }
+  const hourly = options?.hourly ?? props.hourly ?? [];
   const view = buildDhoopShiftView({
     trip: props.trip,
     plan: props.plan,
     terrace: matchedTerrace,
-    hourly: options?.hourly ?? [],
+    hourly,
     helperSlots: options?.helperSlots ?? [],
     minMoveGainHours: options?.minMoveGainHours,
     usefulSunThresholdHours: options?.usefulSunThresholdHours,
     suggestedWindowMs: options?.suggestedWindowMs,
   });
-  if (!options?.hourly || options.hourly.length === 0) {
-    view.warnings.push('hourly weather series missing (see H REQ-1-to-P)');
+  if (hourly.length === 0) {
+    view.warnings.push('hourly weather series missing (supply props.hourly from overview.hourlyWeather)');
   }
   return view;
 }
 
 export function DhoopShiftModule(props: ModuleProps): DhoopShiftView {
+  const matchedTerrace =
+    props.trip.terraceId && props.terraces
+      ? (props.terraces.find((t) => t.terraceId === props.trip.terraceId) ?? null)
+      : null;
+  const hourly = props.hourly ?? [];
   const view = buildDhoopShiftView({
     trip: props.trip,
     plan: props.plan,
-    terrace: null,
-    hourly: [],
+    terrace: matchedTerrace,
+    hourly,
     helperSlots: [],
   });
-  if (props.trip.terraceId) {
+  if (props.trip.terraceId && !matchedTerrace) {
     view.warnings.push(`terrace "${props.trip.terraceId}" pending load via loadDhoopShiftView`);
   }
-  view.warnings.push('hourly weather series missing (see H REQ-1-to-P)');
+  if (hourly.length === 0) {
+    view.warnings.push('hourly weather series missing (supply props.hourly from overview.hourlyWeather)');
+  }
   return view;
 }
