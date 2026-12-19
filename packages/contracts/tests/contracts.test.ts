@@ -152,25 +152,29 @@ describe('contracts & shared fixtures (Cycle 0)', () => {
     expect(res.outcome).toBe('OK');
   });
 
-  it('createApiClient skips auth on public paths and sends Bearer token otherwise', async () => {
-    const seen: Array<{ url: string; auth: string | null }> = [];
+  it('createApiClient skips auth only on POST /device, POST /device/refresh, GET /deletions/* and sends Bearer on DELETE /device (A REQ-1)', async () => {
+    const seen: Array<{ method: string; url: string; auth: string | null }> = [];
     const client = createApiClient({
       baseUrl: 'https://example.test',
       getToken: () => 'tok-123',
       fetchImpl: async (input, init) => {
         const headers = new Headers(init?.headers);
-        seen.push({ url: String(input), auth: headers.get('authorization') });
+        seen.push({ method: init?.method ?? 'GET', url: String(input), auth: headers.get('authorization') });
         return new Response(JSON.stringify({ items: [] }), { status: 200 });
       },
     });
 
     await client.createDevice();
+    await client.refreshDevice({ accessToken: 'a', renewalCredential: 'b', newRenewalCredential: 'c'.repeat(20) });
     await client.getDeletionStatus('a'.repeat(32));
+    await client.deleteDevice({ receiptId: 'a'.repeat(32) });
     await client.listTrips();
 
-    expect(seen[0]).toEqual({ url: 'https://example.test/v1/device', auth: null });
-    expect(seen[1].auth).toBeNull();
-    expect(seen[2]).toEqual({ url: 'https://example.test/v1/trips', auth: 'Bearer tok-123' });
+    expect(seen[0]).toEqual({ method: 'POST', url: 'https://example.test/v1/device', auth: null });
+    expect(seen[1]).toEqual({ method: 'POST', url: 'https://example.test/v1/device/refresh', auth: null });
+    expect(seen[2].auth).toBeNull();
+    expect(seen[3]).toEqual({ method: 'DELETE', url: 'https://example.test/v1/device', auth: 'Bearer tok-123' });
+    expect(seen[4]).toEqual({ method: 'GET', url: 'https://example.test/v1/trips', auth: 'Bearer tok-123' });
   });
 });
 
