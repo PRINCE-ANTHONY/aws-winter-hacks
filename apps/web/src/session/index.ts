@@ -38,12 +38,7 @@ export function createSessionClient({
     baseUrl: key,
     getToken,
     async fetchImpl(input, init) {
-      const headers = new Headers(init?.headers);
-      // Contract v1.1.0 treats the whole /device path as public. Only POST is public.
-      if (init?.method === 'DELETE' && input === key + '/v1/device' && !headers.has('authorization')) {
-        headers.set('authorization', 'Bearer ' + (await getToken()));
-      }
-      return fetchImpl(input, { ...init, headers, cache: 'no-store', redirect: 'error' });
+      return fetchImpl(input, { ...init, cache: 'no-store', redirect: 'error' });
     },
   });
 
