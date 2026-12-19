@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ApiClient } from '@winterwise/contracts';
 import { clearDevice, deleteAndCheck, managePush, saveReceipt } from './device';
 
@@ -18,6 +18,7 @@ export function Privacy({
   const [message, setMessage] = useState('');
   const [complete, setComplete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const skipImmediatePoll = useRef(false);
   useEffect(() => {
     if (!receipt || complete || busy) return;
     let stopped = false;
@@ -38,7 +39,12 @@ export function Privacy({
       }
       if (!stopped) timer = window.setTimeout(check, 15000);
     }
-    void check();
+    if (skipImmediatePoll.current) {
+      skipImmediatePoll.current = false;
+      timer = window.setTimeout(check, 15000);
+    } else {
+      void check();
+    }
     return () => {
       stopped = true;
       window.clearTimeout(timer);
@@ -75,11 +81,20 @@ export function Privacy({
               if (!confirm('Permanently delete this device and its saved trips and notices?')) return;
               setBusy(true);
               try {
-                await deleteAndCheck(api, '', async (id) => {
+                skipImmediatePoll.current = true;
+                const status = await deleteAndCheck(api, '', async (id) => {
                   await saveReceipt(id);
                   begin(id);
                 });
+                if (status.status === 'complete') {
+                  await clearDevice();
+                  setComplete(true);
+                  setMessage('Device deletion complete.');
+                } else {
+                  setMessage('Deletion in progress · step ' + status.step + ' of 8');
+                }
               } catch {
+                skipImmediatePoll.current = false;
                 setMessage('Deletion not confirmed. Checking the receipt.');
               } finally {
                 setBusy(false);
