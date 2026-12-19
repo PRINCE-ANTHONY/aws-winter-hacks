@@ -27,3 +27,4 @@ export {
   MAX_ANNOUNCEMENTS_REFRESH,
   refreshOverviewRetention,
 } from './retention';
+export { routeOverviewHttp, type HttpApiV2Event, type OverviewRouterDeps } from './handler';

@@ -1,13 +1,15 @@
 # status
-cycle: 5
+cycle: 6
 sha: pending-commit
 done:
-  - Fulfilled Z REQ-2-to-P.md: root template.yaml passes all 5 optional nested params to TrackerNestedStack + CloudWatch alarms (SchedulerDlq, TickFailureQueue, overview-api/route-api Errors); added AllowListEntry.allowedOps to services/shared/src/item-writer.ts with unit test
-  - Added scripts/preflight.mjs covering spec §15 offline checks + live-account checklist
-  - Integrated H Cycle 3/4 (packages/modules + hardening tests) in stable-c5
+  - Added API Gateway HTTP API v2 routers (services/overview-api/src/handler.ts and services/route-api/src/handler.ts) with strict CORS handling
+  - Added cross-owner full-backend integration test (tests/integration/c6-full-backend.test.ts) connecting P overview-api + route-api with Z tracker-api + tracker-tick over one shared store
+  - Found and filed real cross-service integration bug: docs/outbox/P/REQ-3-to-Z.md (TRACKSTATE partition key must be DEVICE#id per spec 6.2, not TRIP#deviceId#tripId)
+  - Updated docs/CONTRACT.md (section 7: CONTRACT_VERSION 1.1.0 notes) and root README.md
 tests_added:
-  - services/shared/tests/c1.test.ts (allowedOps delete-only guard)
-requests: []
+  - tests/integration/c6-full-backend.test.ts
+requests:
+  - docs/outbox/P/REQ-3-to-Z.md
 replies:
   - docs/outbox/P/REPLY-1-to-Z.md
   - docs/outbox/P/REPLY-2-to-Z.md

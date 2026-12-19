@@ -57,3 +57,9 @@ Base `/v1`. Auth `Authorization: Bearer <device token>` except POST /device, POS
 
 ## 6. Cross-owner requests
 Write `docs/outbox/<you>/REQ-<n>-to-<owner>.md`: what you need, exact signature, example payload, deadline cycle. The owner reads it from backup next cycle. While waiting you use the stub.
+
+## 7. Current contract updates (CONTRACT_VERSION 1.1.0)
+- `DatedDeparturesSchema.arrivalsMs` (optional): per-departure scheduled arrival instants (`arrivalsMs.length === departuresMs.length` and `arrivalsMs[i] >= departuresMs[i]`), populated on the shared `overtakingExpress` fixture (`[08:55, 08:30]`).
+- `LiveTrackMapSchema` optional C2 fields: `scheduledDepartureMs`, `boardingCutoffMs`, `confirmedHoldUntilMs`, `headwayMin`, `vehicleKnown`.
+- `services/shared` runtime exports: `DocumentStore`, `InMemoryDocumentStore`, `ItemWriter`, `AllowListEntry` (incl. `allowedOps?: ('put'|'update'|'delete')[]`), `profileActiveCheck`, `keys.ts`, `auth.ts`, `quotas.ts`, `http.ts`.
+
