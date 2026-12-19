@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: WinterWise nested tracker stack (owner: Z). Expanded in C3.
+Description: WinterWise nested tracker stack (owner: Z). Declares tracker-api, tracker-tick, tracker-sweep, maintenance schedules, and CloudWatch alarms (spec 5.3, 9.3, 14).
 
 Parameters:
   TableName:
@@ -8,16 +8,339 @@ Parameters:
   StageName:
     Type: String
     Default: dev
+    AllowedValues: [dev, demo]
+  TripScheduleGroupName:
+    Type: String
+    Default: ''
+  MaintScheduleGroupName:
+    Type: String
+    Default: ''
+  SchedulerDlqArn:
+    Type: String
+    Default: ''
+  TickFailureQueueArn:
+    Type: String
+    Default: ''
+  HttpApiId:
+    Type: String
+    Default: ''
+
+Conditions:
+  HasHttpApi: !Not [!Equals [!Ref HttpApiId, '']]
+  HasSchedulerDlq: !Not [!Equals [!Ref SchedulerDlqArn, '']]
+  HasTickFailureQueue: !Not [!Equals [!Ref TickFailureQueueArn, '']]
+  HasTripGroup: !Not [!Equals [!Ref TripScheduleGroupName, '']]
+  HasMaintGroup: !Not [!Equals [!Ref MaintScheduleGroupName, '']]
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        STAGE: !Ref StageName
+        TABLE_NAME: !Ref TableName
+        SCHEDULER_GROUP_TRIPS: !If [HasTripGroup, !Ref TripScheduleGroupName, !Sub 'winterwise-trips-${StageName}']
+        SCHEDULER_GROUP_MAINT: !If [HasMaintGroup, !Ref MaintScheduleGroupName, !Sub 'winterwise-maint-${StageName}']
+        ROUTES_CACHE_MAX_AGE_MS: '300000'
 
 Resources:
-  TrackerPlaceholderParameter:
-    Type: AWS::SSM::Parameter
+  TrackerAlarmTopic:
+    Type: AWS::SNS::Topic
     Properties:
-      Name: !Sub '/winterwise/${StageName}/tracker/placeholder'
-      Type: String
-      Value: 'cycle-0'
+      TopicName: !Sub 'winterwise-tracker-alarms-${StageName}'
+
+  # Role passed ONLY by tracker-api when creating trip schedules in winterwise-trips (spec 5.1)
+  TripSchedulerInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeTrackerTickAndDlq
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt TrackerTickFunction.Arn
+              - !If
+                - HasSchedulerDlq
+                - Effect: Allow
+                  Action: sqs:SendMessage
+                  Resource: !Ref SchedulerDlqArn
+                - !Ref AWS::NoValue
+
+  TrackerApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'winterwise-tracker-api-${StageName}'
+      CodeUri: ../tracker-api
+      Handler: dist/handler.handler
+      Timeout: 10
+      MemorySize: 512
+      Environment:
+        Variables:
+          TRACKER_TICK_ARN: !GetAtt TrackerTickFunction.Arn
+          TRIP_SCHEDULER_ROLE_ARN: !GetAtt TripSchedulerInvokeRole.Arn
+          SCHEDULER_DLQ_ARN: !Ref SchedulerDlqArn
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TableName
+        - Statement:
+            - Effect: Allow
+              Action:
+                - scheduler:CreateSchedule
+                - scheduler:GetSchedule
+                - scheduler:UpdateSchedule
+                - scheduler:DeleteSchedule
+              Resource: !Sub
+                - 'arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${Group}/w-*'
+                - Group: !If [HasTripGroup, !Ref TripScheduleGroupName, !Sub 'winterwise-trips-${StageName}']
+            - Effect: Allow
+              Action: iam:PassRole
+              Resource: !GetAtt TripSchedulerInvokeRole.Arn
+              Condition:
+                StringEquals:
+                  iam:PassedToService: scheduler.amazonaws.com
+      Events:
+        FogModeStart:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/fogmode/{id}/start
+            Method: POST
+        FogModeStop:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/fogmode/{id}/stop
+            Method: POST
+        FogModeSwitch:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/fogmode/{id}/switch
+            Method: POST
+        FogModeUndo:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/fogmode/{id}/undo
+            Method: POST
+        FogModeStatus:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/fogmode/{id}/status
+            Method: GET
+        TripProgress:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/trips/{id}/progress
+            Method: PUT
+        LegDelayReport:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/trips/{id}/legs/{legId}/report
+            Method: POST
+        PushSubscribe:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/push/subscribe
+            Method: POST
+        PushDelete:
+          Condition: HasHttpApi
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApiId
+            Path: /v1/push/{id}
+            Method: DELETE
+
+  # Spec 5.1 & 5.3: NO scheduler permissions; async retries 0; on-failure SQS destination.
+  TrackerTickFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'winterwise-tracker-tick-${StageName}'
+      CodeUri: ../tracker-tick
+      Handler: dist/handler.handler
+      Timeout: 40
+      MemorySize: 512
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0
+        DestinationConfig: !If
+          - HasTickFailureQueue
+          - OnFailure:
+              Type: SQS
+              Destination: !Ref TickFailureQueueArn
+          - !Ref AWS::NoValue
+      Environment:
+        Variables:
+          TRACKER_API_ARN: !GetAtt TrackerApiFunction.Arn
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TableName
+        - Statement:
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !GetAtt TrackerApiFunction.Arn
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref TrackerAlarmTopic
+            - !If
+              - HasTickFailureQueue
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Ref TickFailureQueueArn
+              - !Ref AWS::NoValue
+
+  # Spec 5.1 & 5.3: Read-only DynamoDB, lists winterwise-trips (w-*) ONLY, invokes reconcile ONLY.
+  TrackerSweepFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'winterwise-tracker-sweep-${StageName}'
+      CodeUri: ../tracker-sweep
+      Handler: dist/handler.handler
+      Timeout: 120
+      MemorySize: 256
+      Environment:
+        Variables:
+          TRACKER_API_ARN: !GetAtt TrackerApiFunction.Arn
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref TableName
+        - Statement:
+            - Effect: Allow
+              Action: scheduler:ListSchedules
+              Resource: !Sub
+                - 'arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/${Group}'
+                - Group: !If [HasTripGroup, !Ref TripScheduleGroupName, !Sub 'winterwise-trips-${StageName}']
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !GetAtt TrackerApiFunction.Arn
+
+  MaintSchedulerInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeMaintenanceAndSweep
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource:
+                  - !GetAtt TrackerTickFunction.Arn
+                  - !GetAtt TrackerSweepFunction.Arn
+
+  MaintenanceDrainSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub 'winterwise-maint-drain-${StageName}'
+      GroupName: !If [HasMaintGroup, !Ref MaintScheduleGroupName, !Sub 'winterwise-maint-${StageName}']
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      ScheduleExpression: rate(1 minute)
+      Target:
+        Arn: !GetAtt TrackerTickFunction.Arn
+        RoleArn: !GetAtt MaintSchedulerInvokeRole.Arn
+        Input: '{"kind":"maintenance"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+  DailySweepSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub 'winterwise-maint-sweep-${StageName}'
+      GroupName: !If [HasMaintGroup, !Ref MaintScheduleGroupName, !Sub 'winterwise-maint-${StageName}']
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      ScheduleExpression: rate(1 day)
+      Target:
+        Arn: !GetAtt TrackerSweepFunction.Arn
+        RoleArn: !GetAtt MaintSchedulerInvokeRole.Arn
+        Input: '{"kind":"sweep"}'
+        RetryPolicy:
+          MaximumRetryAttempts: 0
+
+  # CloudWatch Alarms (spec 5.3 & 14)
+  TickErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'winterwise-tick-errors-${StageName}'
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref TrackerTickFunction
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: [!Ref TrackerAlarmTopic]
+
+  TickThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'winterwise-tick-throttles-${StageName}'
+      Namespace: AWS/Lambda
+      MetricName: Throttles
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref TrackerTickFunction
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: [!Ref TrackerAlarmTopic]
+
+  StaleHeartbeatAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'winterwise-tick-stale-heartbeat-${StageName}'
+      Namespace: WinterWise/Tracker
+      MetricName: StaleHeartbeatCount
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref TrackerAlarmTopic]
 
 Outputs:
   TrackerStackReady:
     Value: 'true'
-
+  TrackerApiFunctionArn:
+    Value: !GetAtt TrackerApiFunction.Arn
+  TrackerTickFunctionArn:
+    Value: !GetAtt TrackerTickFunction.Arn
+  TrackerSweepFunctionArn:
+    Value: !GetAtt TrackerSweepFunction.Arn
+  TrackerAlarmTopicArn:
+    Value: !Ref TrackerAlarmTopic
