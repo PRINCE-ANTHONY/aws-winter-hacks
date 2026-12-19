@@ -56,6 +56,30 @@ describe('contracts & shared fixtures (Cycle 0)', () => {
     ).toThrow();
   });
 
+  it('validates DatedDepartures.arrivalsMs invariant and LiveTrackMap C2 optional fields (REQ-1)', () => {
+    expect(overtakingExpress.timetables[0].arrivalsMs).toHaveLength(2);
+    expect(() =>
+      TrackItemSchema.parse({
+        tripId: 't1',
+        generation: 1,
+        epoch: 0,
+        legId: 'l1',
+        live: {
+          freshness: 'fresh',
+          movement: 'moving',
+          schedule: 'on_time',
+          observedAtMs: 1000,
+          scheduledDepartureMs: 2000,
+          boardingCutoffMs: 1900,
+          confirmedHoldUntilMs: 2100,
+          headwayMin: 15,
+          vehicleKnown: true,
+          source: 'official_live',
+        },
+      }),
+    ).not.toThrow();
+  });
+
   it('validates DeleteDeviceRequest receiptId as 128-bit hex', () => {
     expect(DeleteDeviceRequestSchema.safeParse({ receiptId: 'a'.repeat(32) }).success).toBe(true);
     expect(DeleteDeviceRequestSchema.safeParse({ receiptId: 'short' }).success).toBe(false);
