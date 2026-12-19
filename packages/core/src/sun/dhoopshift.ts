@@ -353,32 +353,60 @@ function searchExhaustive(
   let bestMoveTotal = -1;
 
   if (cells.length >= 2) {
-    // Precompute pairwise move step counts once.
     const n = cells.length;
-    const stepMatrix: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(1));
+    // Flat typed matrix cuts cache misses on 400-cell exhaustive search (~7M-22.8M pair checks).
+    const stepMatrix = new Uint16Array(n * n);
+    let maxStepCount = 1;
     for (let a = 0; a < n; a++) {
+      const ax = cells[a].x;
+      const ay = cells[a].y;
       for (let b = a + 1; b < n; b++) {
-        const dist = Math.hypot(cells[a].x - cells[b].x, cells[a].y - cells[b].y);
-        const steps = moveStepsForDistance(dist);
-        stepMatrix[a][b] = steps;
-        stepMatrix[b][a] = steps;
+        const steps = moveStepsForDistance(Math.hypot(ax - cells[b].x, ay - cells[b].y));
+        stepMatrix[a * n + b] = steps;
+        stepMatrix[b * n + a] = steps;
+        if (steps > maxStepCount) maxStepCount = steps;
       }
     }
 
+    const beforeScores = new Int32Array(n);
+    // Indexed by step count (1..maxStepCount); null means finish >= endMs or outside all helper slots.
+    const afterBySteps: (Int32Array | null)[] = new Array(maxStepCount + 1).fill(null);
+    const slotChecked = new Uint8Array(maxStepCount + 1);
+
     for (let mi = 0; mi < moveTimes.length; mi++) {
       const m = moveTimes[mi];
+      slotChecked.fill(0);
+
       for (let a = 0; a < n; a++) {
-        const beforeScore = exposureMicroHours(prefixes[a], g0, startMs, m);
+        beforeScores[a] = exposureMicroHours(prefixes[a], g0, startMs, m);
+      }
+
+      for (let a = 0; a < n; a++) {
+        const beforeScore = beforeScores[a];
+        const rowOffset = a * n;
         for (let b = 0; b < n; b++) {
           if (a === b) continue;
-          const finishMs = m + stepMatrix[a][b] * DHOOP_GRID_STEP_MS;
-          if (finishMs >= endMs) continue;
-          if (!isRangeInsideAnySlot(m, finishMs, helperSlots)) continue;
+          const steps = stepMatrix[rowOffset + b];
+          if (slotChecked[steps] === 0) {
+            slotChecked[steps] = 1;
+            const finishMs = m + steps * DHOOP_GRID_STEP_MS;
+            if (finishMs < endMs && isRangeInsideAnySlot(m, finishMs, helperSlots)) {
+              const afterArr = new Int32Array(n);
+              for (let k = 0; k < n; k++) {
+                afterArr[k] = exposureMicroHours(prefixes[k], g0, finishMs, endMs);
+              }
+              afterBySteps[steps] = afterArr;
+            } else {
+              afterBySteps[steps] = null;
+            }
+          }
+          const afterArr = afterBySteps[steps];
+          if (afterArr === null) continue;
 
-          const afterScore = exposureMicroHours(prefixes[b], g0, finishMs, endMs);
-          const total = beforeScore + afterScore;
+          const total = beforeScore + afterArr[b];
           if (total > bestMoveTotal) {
             bestMoveTotal = total;
+            const finishMs = m + steps * DHOOP_GRID_STEP_MS;
             const gainMicroHours = total - bestSingleMicroHours;
             bestMove = {
               fromCellId: cells[a].id,
