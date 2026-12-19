@@ -124,6 +124,48 @@ Resources:
             ApiId: !Ref WinterWiseApi
             Path: /v1/overview
             Method: GET
+        AnnouncementsList:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/announcements
+            Method: GET
+        AnnouncementsCreate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/announcements
+            Method: POST
+        AnnouncementUpdate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/announcements/{id}
+            Method: PUT
+        AnnouncementDelete:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/announcements/{id}
+            Method: DELETE
+        TerracesList:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/terrace
+            Method: GET
+        TerraceUpsert:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/terrace
+            Method: PUT
+        TerraceDelete:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterWiseApi
+            Path: /v1/terrace/{id}
+            Method: DELETE
 
   RouteApiFunction:
     Type: AWS::Serverless::Function
