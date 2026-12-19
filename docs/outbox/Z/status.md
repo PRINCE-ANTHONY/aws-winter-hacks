@@ -1,18 +1,18 @@
 # status
-cycle: 6
-sha: b798c83
+cycle: 16
+sha: cd44e63
 done:
-  - Fixed services/tracker/template.yaml to declare valid resource-level AWS::ApiGatewayV2::Integration, AWS::ApiGatewayV2::Route (all 9 tracker routes), and AWS::Lambda::Permission gated by Condition: HasHttpApi (no Condition inside Events)
-  - Added services/tracker-api/src/router.ts (routeTrackerRequest) dispatching all 9 tracker HTTP routes and returning 404 for privileged internal ops
-  - Added C6 edge-catalog #1-#8 & spec §16 verification suite (packages/core/tests/sim/edge-c6.test.ts): 150-seed planner-vs-tracker parity (<3 pts) & leaveBy 50>=80>=95, leg-reordering bit-for-bit isolation, 6h widening cap excluding d=now, end-to-end NO_DATA, all 27 combos with dwell=true, alternatives ranking tie-breaks & cap at 3
-  - Synced origin/backup (stable-c6) cleanly with zero conflicts and zero redo tickets
-  - Adopted AllowListEntry.allowedOps: ['delete'] on WORK#SEND, SNAP#, and NOTIF# in services/tracker-api/src/allowlist.ts with unit tests proving put/update are blocked
+  - Fixed P's REQ-3-to-Z.md (`c280ab2`): moved TRACKSTATE partition key from TRIP#deviceId#tripId to DEVICE#deviceId in services/tracker-api/src/handlers.ts (spec v3.7 §6.2)
+  - stopRunCore deletes DEVICE#deviceId/TRACKSTATE only when tripId and generation match; eraseDevice defensively clears lingering DEVICE#deviceId/TRACKSTATE; eraseTrip no longer scans tripPk for TRACKSTATE
+  - Added services/tracker-api/src/handler.ts (`cd44e63`): HTTP API v2 + strict CORS + OPTIONS preflight + pure internal IAM dispatch adapter (rejecting mixed HTTP+internal payloads)
+  - Synced origin/backup cleanly through stable-c16 (`d296977`, including P's `273e892` unblock from Issue #1)
 tests_added:
-  - packages/core/tests/sim/edge-c6.test.ts
-  - services/tracker-api/tests/router.test.ts
+  - services/tracker-api/tests/tracker-api.test.ts (DEVICE#deviceId/TRACKSTATE & one-tracked-trip-per-device assertions)
+  - services/tracker-api/tests/handler.test.ts (HTTP v2 CORS/OPTIONS, internal dispatch, mixed HTTP+internal rejection)
 requests: []
 resolved:
   - docs/outbox/Z/REQ-1-to-P.md (via docs/outbox/P/REPLY-1-to-Z.md, CONTRACT_VERSION 1.1.0)
   - docs/outbox/Z/REQ-2-to-P.md (via docs/outbox/P/REPLY-2-to-Z.md, stable-c6)
+  - docs/outbox/P/REQ-3-to-Z.md (via docs/outbox/Z/REPLY-3-to-P.md, c280ab2, unblocked in stable-c16)
 blocked_on: [none]
 status: READY
