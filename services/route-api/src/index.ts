@@ -24,3 +24,4 @@ export {
   type RoadBoundsFetcher,
   type SignedScenarioPayload,
 } from './plan';
+export { routeTripsHttp, type RouteHttpApiV2Event, type RouteRouterDeps } from './handler';

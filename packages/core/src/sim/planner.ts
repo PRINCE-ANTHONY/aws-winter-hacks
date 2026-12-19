@@ -28,10 +28,6 @@ const BASE_WINDOW_MIN = 120;
 const WIDEN_STEP_MIN = 60;
 const MAX_WINDOW_MIN = 360;
 
-export interface TimetableWithOptionalArrivals extends DatedDepartures {
-  arrivalsMs?: number[];
-}
-
 export interface MergedTimetable {
   readonly departuresMs: number[];
   readonly arrivalsMs?: number[];
@@ -54,8 +50,7 @@ export function mergeTimetables(entries: readonly DatedDepartures[]): MergedTime
   let allHaveArrivals = true;
   let coverageEndMs = Number.NEGATIVE_INFINITY;
 
-  for (const rawEntry of entries) {
-    const entry = rawEntry as TimetableWithOptionalArrivals;
+  for (const entry of entries) {
     if (entry.coverageEndMs > coverageEndMs) coverageEndMs = entry.coverageEndMs;
     if (entry.arrivalsMs !== undefined) {
       if (entry.arrivalsMs.length !== entry.departuresMs.length) {

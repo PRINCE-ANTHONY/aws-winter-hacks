@@ -1225,6 +1225,27 @@ export async function handleInternalOp(
           { allowWithoutProfileCheck: true },
         );
       }
+      // Defensively free any SLOT#1..5 still referencing this device (e.g. if pointer deleted before retry)
+      const slotWriter = new ItemWriter(deps.store, trackerApiAllowList);
+      for (const slotId of SLOT_IDS) {
+        const slotKey = { pk: slotPk(slotId), sk: 'STATE' };
+        const slotRow = await deps.store.get(slotKey, { consistentRead: true });
+        if (slotRow && slotRow.owner === event.deviceId) {
+          await slotWriter.transactWrite(
+            event.deviceId,
+            [
+              {
+                kind: 'update',
+                key: slotKey,
+                itemType: 'SLOT',
+                set: { state: 'free', owner: null, tripId: null, generation: null, updatedAtMs: nowOf(deps) },
+                condition: { equals: { owner: event.deviceId } },
+              },
+            ],
+            { allowWithoutProfileCheck: true },
+          );
+        }
+      }
       return { ok: true, action: 'eraseDevice' };
     }
   }

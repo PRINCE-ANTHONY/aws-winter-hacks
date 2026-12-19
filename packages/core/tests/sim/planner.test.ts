@@ -54,8 +54,17 @@ describe('FogBudget planner, boarding, UNKNOWN/LATE, and all 8 outcomes (spec 3,
     expect(planMargin9.outcome).toBe('OK');
     expect(planMargin9.chosenDepartureMs).toBe(ist(BASE, '07:56'));
 
-    // Also verifies shared contract overtakingExpress fixture evaluates cleanly without throwing
-    expect(evaluateCandidates(overtakingExpress).length).toBeGreaterThan(0);
+    // Also verifies the official shared contract overtakingExpress fixture (CONTRACT_VERSION 1.1.0)
+    const sharedCandidates = evaluateCandidates(overtakingExpress);
+    const sharedByTime = new Map(sharedCandidates.map((c) => [c.departureMs, c]));
+    expect(sharedByTime.get(ist(BASE, '07:55'))?.L).toBe(0);
+    expect(sharedByTime.get(ist(BASE, '07:56'))?.L).toBe(1);
+    expect(sharedByTime.get(ist(BASE, '08:05'))?.L).toBe(1);
+    expect(sharedByTime.get(ist(BASE, '08:06'))?.L).toBe(0);
+    expect(decide(sharedCandidates, { ...overtakingExpress, marginMin: 10 }, 0.95).outcome).toBe('MARGIN_UNMET');
+    expect(decide(sharedCandidates, { ...overtakingExpress, marginMin: 9 }, 0.95).chosenDepartureMs).toBe(
+      ist(BASE, '07:56'),
+    );
   });
 
   it('widens window in 60-min steps up to 6 h when initial 2 h window has no passing candidate', () => {

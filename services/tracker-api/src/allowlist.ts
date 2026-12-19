@@ -46,9 +46,9 @@ export const trackerApiAllowList: FunctionAllowList = {
     { itemType: 'MUT#' },
     { itemType: 'QUOTA#' },
     { itemType: 'CACHE#transit' },
-    // Delete-only cleanup targets (spec 5.1: "may delete any tracker type")
-    { itemType: 'WORK#SEND', canDelete: true },
-    { itemType: 'SNAP#', canDelete: true },
-    { itemType: 'NOTIF#', canDelete: true },
+    // Delete-only cleanup targets (spec 5.1: "may delete any tracker type"; allowedOps landed in stable-c6)
+    { itemType: 'WORK#SEND', allowedOps: ['delete'] },
+    { itemType: 'SNAP#', allowedOps: ['delete'] },
+    { itemType: 'NOTIF#', allowedOps: ['delete'] },
   ],
 };
