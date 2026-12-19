@@ -1,6 +1,6 @@
 # status
-cycle: 13
-sha: 03e08102150b94bd2b26441083981becdbaecaa2
+cycle: 16
+sha: e46180ed89c1aba2aebef3d261ca63130cd9d87b
 done:
   - Web shell, production offline assets, module host and contract-based MSW handlers
   - Device authentication, locked renewal, offline trip edits and sync, stale and archived copies
@@ -10,6 +10,7 @@ done:
   - Removed obsolete DELETE /v1/device auth workaround after stable-c11 fixed packages/contracts/src/client.ts
   - Wired public @winterwise/modules live loaders (loadFogModeView, loadDhoopShiftView, loadSunSideView) into ModuleHost
   - Passed hourlyWeather and terraces (CONTRACT_VERSION 1.2.0) into ModuleHost and live loaders
+  - Included synthetic weatherClear.hourly in MSW GET /v1/overview (CONTRACT_VERSION 1.2.0)
 tests_added:
   - apps/web/tests/manifest.test.ts
   - apps/web/tests/shell.test.tsx
@@ -23,6 +24,6 @@ resolved:
   - REQ-1-to-P.md (via REPLY-3-to-A.md, stable-c11)
   - REQ-2-to-P.md (via REPLY-3-to-A.md, stable-c11)
   - REQ-3-to-H.md (via REPLY-3-to-A.md, stable-c12; wired in App.tsx)
-  - H REQ-1-to-P.md (via REPLY-4-to-H.md, stable-c13; consumed in App.tsx)
+  - H REQ-1-to-P.md (via REPLY-4-to-H.md, stable-c13; consumed in App.tsx and MSW mocks)
 blocked_on: [live weather/provider connections, real-device checks, deployed E2E verification, UI/UX design deferred]
 status: READY FOR INTEGRATION
