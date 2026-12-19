@@ -6,6 +6,8 @@ export interface AllowListEntry {
   /** Optional attribute-level restriction (spec v3.7 §5.1: RUN, PROGRESS, TRACK#). */
   attributes?: readonly string[];
   canDelete?: boolean;
+  /** Optional operation-level restriction (e.g. ['delete'] for delete-only cleanup types, REQ-2 from Z). */
+  allowedOps?: readonly ('put' | 'update' | 'delete')[];
 }
 
 export interface FunctionAllowList {
@@ -69,6 +71,11 @@ export function assertWriteAllowed(allowList: FunctionAllowList, write: WriteOp)
   }
   if (write.op === 'delete' && entry.canDelete === false) {
     throw new OwnershipViolationError(`OWNERSHIP_DENIED: ${allowList.fnName} cannot delete item type ${write.itemType}`);
+  }
+  if (entry.allowedOps && !entry.allowedOps.includes(write.op)) {
+    throw new OwnershipViolationError(
+      `OWNERSHIP_DENIED: ${allowList.fnName} cannot perform ${write.op} on item type ${write.itemType}`,
+    );
   }
   if (entry.attributes && write.attributes) {
     const allowed = new Set(entry.attributes);
