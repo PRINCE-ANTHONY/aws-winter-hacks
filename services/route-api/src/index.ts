@@ -25,3 +25,13 @@ export {
   type SignedScenarioPayload,
 } from './plan';
 export { routeTripsHttp, type RouteHttpApiV2Event, type RouteRouterDeps } from './handler';
+export {
+  createGoogleRoutesBoundsFetcher,
+  parseGoogleDurationMinutes,
+  type GoogleRoutesClientOptions,
+} from './routes-client';
+export {
+  createRouteLambdaHandler,
+  type RouteLambdaEnv,
+  type RouteLambdaFactoryDeps,
+} from './lambda';

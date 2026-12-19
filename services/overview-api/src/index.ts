@@ -33,3 +33,9 @@ export {
   type OpenMeteoFetchOptions,
   type OpenMeteoWeatherResult,
 } from './weather';
+export {
+  createOverviewLambdaHandler,
+  parseAuthConfigFromEnv,
+  type OverviewLambdaEnv,
+  type OverviewLambdaFactoryDeps,
+} from './lambda';
