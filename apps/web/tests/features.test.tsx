@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
 import { cleanup, render, fireEvent, screen, waitFor } from '@testing-library/react';
 import { type ApiClient, type Trip, type Plan, createApiClient } from '@winterwise/contracts';
 import { plan20000840, weatherClear } from '@winterwise/contracts/fixtures';
@@ -7,6 +8,7 @@ import { TripEditor } from '../src/trips/TripEditor';
 import { freshness, Planner } from '../src/overview/Overview';
 import { compareNotices, speechAvailable } from '../src/notices/Notices';
 import { deleteAndCheck, renewPush } from '../src/deletion/device';
+import { Privacy } from '../src/deletion/Privacy';
 import { replay } from '../src/shell/replay';
 
 const now = plan20000840.nowMs;
@@ -142,4 +144,19 @@ it('labels both synthetic Replay scenarios', () => {
     expect(item.tracks.length).toBeGreaterThan(0);
   }
   expect(replay).toHaveLength(2);
+});
+it('polls deletion status once immediately after initiating deletion when complete', async () => {
+  vi.stubGlobal('confirm', () => true);
+  vi.stubGlobal('indexedDB', new IDBFactory());
+  const getDeletionStatus = vi.fn().mockResolvedValue({ status: 'complete', step: 8 });
+  const deleteDevice = vi.fn().mockResolvedValue({ receiptId: 'r' });
+  const api = client({ deleteDevice, getDeletionStatus });
+  let active = '';
+  const view = render(<Privacy api={api} device="dev" receipt={active} begin={(id) => (active = id)} mock={false} />);
+  fireEvent.click(screen.getByText('Delete device'));
+  await waitFor(() => expect(getDeletionStatus).toHaveBeenCalledTimes(1));
+  view.rerender(<Privacy api={api} device="dev" receipt={active} begin={(id) => (active = id)} mock={false} />);
+  await waitFor(() => expect(screen.getByText('Device deletion complete.')).toBeTruthy());
+  expect(getDeletionStatus).toHaveBeenCalledTimes(1);
+  vi.unstubAllGlobals();
 });
