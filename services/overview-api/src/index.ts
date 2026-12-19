@@ -28,3 +28,8 @@ export {
   refreshOverviewRetention,
 } from './retention';
 export { routeOverviewHttp, type HttpApiV2Event, type OverviewRouterDeps } from './handler';
+export {
+  fetchOpenMeteoWeather,
+  type OpenMeteoFetchOptions,
+  type OpenMeteoWeatherResult,
+} from './weather';
