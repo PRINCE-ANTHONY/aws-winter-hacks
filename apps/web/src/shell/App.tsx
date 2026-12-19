@@ -1,5 +1,11 @@
 import { isValidElement, useEffect, useState } from 'react';
-import { modules, type ModuleViewDescriptor } from '@winterwise/modules';
+import {
+  loadDhoopShiftView,
+  loadFogModeView,
+  loadSunSideView,
+  modules,
+  type ModuleViewDescriptor,
+} from '@winterwise/modules';
 import {
   OverviewResponseSchema,
   type ApiClient,
@@ -13,11 +19,46 @@ export function resolveRoute(hash: string, descriptors: ModuleDescriptor[]) {
   return descriptors.find((item) => '#/' + item.id === hash)?.id ?? 'overview';
 }
 
-// H currently returns a semantic view. Render its text fields, never the supplied HTML.
-function ModuleHost({ descriptor, data }: { descriptor: ModuleDescriptor; data: ModuleProps }) {
+// H returns a semantic view (sync fallback plus public async loaders). Render text fields only, never HTML.
+function ModuleHost({
+  descriptor,
+  data,
+  online,
+}: {
+  descriptor: ModuleDescriptor;
+  data: ModuleProps;
+  online: boolean;
+}) {
   const output = descriptor.Component(data);
-  if (isValidElement(output)) return output;
-  const view = output as ModuleViewDescriptor | undefined;
+  const isReact = isValidElement(output);
+  const syncView = isReact ? undefined : (output as ModuleViewDescriptor | undefined);
+  const [loadedView, setLoadedView] = useState<ModuleViewDescriptor>();
+
+  useEffect(() => {
+    if (isReact || !online || !moduleList.includes(descriptor)) return;
+    let active = true;
+    setLoadedView(undefined);
+    const task =
+      descriptor.id === 'fogmode'
+        ? loadFogModeView(data)
+        : descriptor.id === 'dhoopshift'
+          ? loadDhoopShiftView(data)
+          : descriptor.id === 'sunside'
+            ? loadSunSideView(data)
+            : undefined;
+    if (!task) return;
+    void task
+      .then((next) => {
+        if (active) setLoadedView(next);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [descriptor, data.trip, data.plan, data.weather, data.api, online, isReact]);
+
+  if (isReact) return output;
+  const view = loadedView ?? syncView;
   if (!view?.metrics) return <p>This module is unavailable.</p>;
   const a = view.accessibility;
   return (
@@ -276,6 +317,7 @@ export function App({ api, now = Date.now, descriptors = moduleList, mock = fals
           <ModuleHost
             key={current.id}
             descriptor={current}
+            online={online}
             data={{ trip, weather, plan: overview.plan ?? undefined, api, now }}
           />
         )}
