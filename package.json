@@ -1,0 +1,22 @@
+{
+  "name": "winterwise",
+  "private": true,
+  "packageManager": "pnpm@9.12.0",
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "build": "pnpm -r --if-present build",
+    "test:all": "pnpm -r --if-present test && node scripts/check-ownership.mjs --self-test",
+    "test:edge": "pnpm -r --if-present test:edge",
+    "test:integration": "pnpm -r --if-present test:integration",
+    "own:check": "node scripts/check-ownership.mjs",
+    "agent:sync": "bash scripts/agent-sync.sh",
+    "agent:redo": "bash scripts/agent-redo.sh",
+    "promote": "bash scripts/promote.sh"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

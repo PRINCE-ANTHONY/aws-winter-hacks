@@ -1,0 +1,19 @@
+{
+  "name": "@winterwise/tests-edge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:edge": "vitest run"
+  },
+  "dependencies": {
+    "@winterwise/contracts": "workspace:*",
+    "@winterwise/core": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
+

@@ -1,0 +1,21 @@
+{
+  "name": "@winterwise/tests-integration",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:integration": "vitest run"
+  },
+  "dependencies": {
+    "@winterwise/contracts": "workspace:*",
+    "@winterwise/core": "workspace:*",
+    "@winterwise/modules": "workspace:*",
+    "@winterwise/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
+

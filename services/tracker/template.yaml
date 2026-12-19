@@ -1,0 +1,23 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: WinterWise nested tracker stack (owner: Z). Expanded in C3.
+
+Parameters:
+  TableName:
+    Type: String
+  StageName:
+    Type: String
+    Default: dev
+
+Resources:
+  TrackerPlaceholderParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/winterwise/${StageName}/tracker/placeholder'
+      Type: String
+      Value: 'cycle-0'
+
+Outputs:
+  TrackerStackReady:
+    Value: 'true'
+

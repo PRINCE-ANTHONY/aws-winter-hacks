@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${AGENT_ID:?Set AGENT_ID to A, H, P or Z before pushing}"
+mine="dev-$(echo "$AGENT_ID" | tr 'A-Z' 'a-z')"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "${remote_ref:-}" ] && continue
+  if [ "$remote_ref" = "refs/heads/$mine" ]; then continue; fi
+  if [ "$AGENT_ID" = "P" ] && [ "${PROMOTE:-0}" = "1" ]; then
+    case "$remote_ref" in refs/heads/main|refs/heads/backup|refs/tags/stable-*) continue;; esac
+  fi
+  echo "BLOCKED: agent $AGENT_ID may only push to $mine (attempted $remote_ref)."; exit 1
+done
+[ "${PROMOTE:-0}" = "1" ] && exit 0
+git fetch -q origin backup
+git merge-base --is-ancestor origin/backup HEAD || { echo "BLOCKED: merge origin/backup first (pnpm agent:sync)."; exit 1; }
+node scripts/check-ownership.mjs
+echo "Running ALL tests (existing + new)..."
+pnpm test:all

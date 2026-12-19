@@ -1,0 +1,19 @@
+name: branch-owner
+on: { push: { branches: ['dev-*'] } }
+permissions: { contents: write }
+jobs:
+  owner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: backup }   # trusted copy of ownership.json, not the pushed branch
+      - name: pusher must own this branch
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          owner=$(jq -r --arg b "$GITHUB_REF_NAME" '.branches[$b]' ownership.json)
+          user=$(jq -r --arg o "$owner" '.agents[$o].githubUser' ownership.json)
+          if [ "$GITHUB_ACTOR" != "$user" ]; then
+            echo "::error::$GITHUB_ACTOR pushed to $GITHUB_REF_NAME (owner $owner = $user). Reverting."
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$GITHUB_REF_NAME" -f sha="${{ github.event.before }}" -F force=true
+            exit 1
+          fi

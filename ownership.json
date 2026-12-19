@@ -1,0 +1,32 @@
+{
+  "repo": "https://github.com/PRINCE-ANTHONY/aws-winter-hacks",
+  "branches": { "dev-a": "A", "dev-h": "H", "dev-p": "P", "dev-z": "Z" },
+  "integration": { "stable": "backup", "release": "main", "merger": "P", "mergeOrder": ["dev-p", "dev-z", "dev-h", "dev-a"] },
+  "agents": {
+    "P": { "role": "backend lead + integrator", "tool": "antigravity", "githubUser": "PRINCE-ANTHONY",
+      "paths": [
+        "ownership.json", "AGENTS.md", "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "tsconfig*.json",
+        ".gitignore", ".gitattributes", ".npmrc", "README.md",
+        "scripts/**", ".githooks/**", ".github/**", "docs/CONTRACT.md", "docs/WORKFLOW.md", "docs/EDGE_CATALOG.md",
+        "docs/START_HERE.md", "docs/spec/**", "docs/redo/**", "docs/prompts/**", "docs/outbox/P/**",
+        "packages/contracts/**", "packages/core/package.json", "packages/core/tsconfig.json", "packages/core/vitest.config.ts", "packages/core/src/index.ts",
+        "services/infra/**", "services/shared/**", "services/overview-api/**", "services/route-api/**",
+        "tests/edge/**", "tests/integration/**", "template.yaml", "agent-files/**"
+      ] },
+    "Z": { "role": "backend: simulation core + tracker", "tool": "antigravity", "githubUser": "Mohammed-Zaahid-Yassin",
+      "paths": [
+        "packages/core/src/sim/**", "packages/core/tests/sim/**", "fixtures/transit/**",
+        "services/tracker/**", "services/tracker-api/**", "services/tracker-tick/**", "services/tracker-sweep/**",
+        "docs/outbox/Z/**"
+      ] },
+    "H": { "role": "frontend: sun engines + module UIs", "tool": "antigravity", "githubUser": "Programmer04-alt",
+      "paths": [
+        "packages/core/src/sun/**", "packages/core/tests/sun/**", "packages/modules/**", "fixtures/sun/**",
+        "docs/outbox/H/**"
+      ] },
+    "A": { "role": "frontend: PWA shell, sync, overview", "tool": "codex", "githubUser": "Arjunbs2006",
+      "paths": [
+        "apps/web/**", "docs/outbox/A/**"
+      ] }
+  }
+}

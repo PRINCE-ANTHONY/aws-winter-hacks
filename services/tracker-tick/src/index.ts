@@ -1,0 +1,2 @@
+export { trackerTickAllowList } from './allowlist';
+

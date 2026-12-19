@@ -1,0 +1,20 @@
+{
+  "name": "@winterwise/route-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@winterwise/contracts": "workspace:*",
+    "@winterwise/core": "workspace:*",
+    "@winterwise/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
+
