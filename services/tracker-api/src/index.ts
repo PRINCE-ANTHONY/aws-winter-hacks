@@ -20,3 +20,4 @@ export {
   handleUpdateProgress,
 } from './handlers';
 export { routeTrackerRequest, type TrackerHttpRequest } from './router';
+export { handleTrackerEvent, type TrackerHttpApiV2Event } from './handler';
