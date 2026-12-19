@@ -27,6 +27,26 @@ describe('services/tracker nested SAM template invariants (spec 5.1, 5.3, 14)', 
     expect(sweepBlock).toContain('scheduler:ListSchedules');
   });
 
+  it('uses valid resource-level API Gateway v2 routes for all 9 tracker endpoints (no Condition inside Events)', () => {
+    expect(tpl).toContain('Type: AWS::ApiGatewayV2::Integration');
+    expect(tpl).toContain('Type: AWS::ApiGatewayV2::Route');
+    expect(tpl).toContain('Type: AWS::Lambda::Permission');
+    expect(tpl).not.toContain('Events:');
+    for (const routeKey of [
+      'POST /v1/fogmode/{id}/start',
+      'POST /v1/fogmode/{id}/stop',
+      'POST /v1/fogmode/{id}/switch',
+      'POST /v1/fogmode/{id}/undo',
+      'GET /v1/fogmode/{id}/status',
+      'PUT /v1/trips/{id}/progress',
+      'POST /v1/trips/{id}/legs/{legId}/report',
+      'POST /v1/push/subscribe',
+      'DELETE /v1/push/{id}',
+    ]) {
+      expect(tpl).toContain(routeKey);
+    }
+  });
+
   it('declares winterwise-maint schedules and CloudWatch alarms', () => {
     expect(tpl).toContain('MaintenanceDrainSchedule:');
     expect(tpl).toContain('DailySweepSchedule:');

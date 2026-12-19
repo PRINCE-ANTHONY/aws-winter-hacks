@@ -456,8 +456,13 @@ describe('tracker-api lifecycle, races, manual reports, internal ops (spec 5.1, 
     expect((await store.get({ pk: slotPk(1), sk: 'STATE' }))?.state).toBe('free');
     expect(await store.queryPrefix(workPk('SEND'), '')).toEqual([]);
 
-    // Confirm allow-list blocks tick-only RUN fields and TRACK#.live
+    // Confirm allow-list blocks tick-only RUN fields, TRACK#.live, and put/update on delete-only cleanup types
     expect(() => assertWriteAllowed(trackerApiAllowList, { itemType: 'RUN', op: 'update', attributes: ['failStreak'] })).toThrow();
     expect(() => assertWriteAllowed(trackerApiAllowList, { itemType: 'TRACK#', op: 'update', attributes: ['live'] })).toThrow();
+    for (const itemType of ['WORK#SEND', 'SNAP#', 'NOTIF#']) {
+      expect(() => assertWriteAllowed(trackerApiAllowList, { itemType, op: 'put' })).toThrow();
+      expect(() => assertWriteAllowed(trackerApiAllowList, { itemType, op: 'update' })).toThrow();
+      expect(() => assertWriteAllowed(trackerApiAllowList, { itemType, op: 'delete' })).not.toThrow();
+    }
   });
 });
