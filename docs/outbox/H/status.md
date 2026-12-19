@@ -1,14 +1,11 @@
 # status
-cycle: 10
-sha: 00f1c61
+cycle: 13
+sha: 72fe128
 done:
-  - Fulfilled A's docs/outbox/A/REQ-3-to-H.md with live async loaders in @winterwise/modules (zero React runtime dependency added; Component stays pure/synchronous matching apps/web ModuleHost)
-  - Added loadFogModeView (GET /v1/fogmode/{id}/status, fails closed to bandOnly without leaking internal error details)
-  - Added loadDhoopShiftView (GET /v1/terrace matching trip.terraceId, returns explicit unknown when hourly weather is missing; never fabricates weather)
-  - Added loadSunSideView (uses shared hourly series when supplied)
-  - Updated DhoopShiftModule and FogModeModule synchronous fallback messaging to point clearly to the live loaders and missing hourly series
-  - Added 4 unit tests in packages/modules/tests/live-loaders.test.ts
-  - Posted docs/outbox/H/REPLY-3-to-A.md and filed docs/outbox/H/REQ-1-to-P.md requesting additive hourly?: HourlyWeather[] on OverviewResponse and ModuleProps
+  - Merged stable-c13 (CONTRACT_VERSION 1.2.0 fulfilling H REQ-1-to-P, regenerated pnpm-lock.yaml, dev-a updates) and verified frozen-lockfile install
+  - Wired ModuleProps.hourly and ModuleProps.terraces into DhoopShiftModule and loadDhoopShiftView (computes synchronously when provided and skips redundant GET /v1/terrace calls)
+  - Wired ModuleProps.hourly into SunSideModule and loadSunSideView
+  - Added CONTRACT 1.2.0 unit tests in packages/modules/tests/live-loaders.test.ts
 tests_added:
   - packages/core/tests/sun/sun.test.ts
   - packages/core/tests/sun/dhoopshift.test.ts
@@ -16,6 +13,6 @@ tests_added:
   - packages/modules/tests/modules.test.ts
   - packages/modules/tests/hardening.test.ts
   - packages/modules/tests/live-loaders.test.ts
-requests: [REQ-1-to-P.md]
+requests: []
 blocked_on: [none]
 status: READY

@@ -6,6 +6,7 @@ import {
   loadDhoopShiftView,
   loadFogModeView,
   loadSunSideView,
+  SunSideModule,
 } from '../src/index';
 
 const ist = (date: string, hhmm: string): number => Date.parse(`${date}T${hhmm}:00+05:30`);
@@ -169,7 +170,42 @@ describe('Live loaders for A REQ-3-to-H', () => {
       now: () => ist(BASE_DATE, '08:00'),
     });
     expect(view.warnings.some((w) => w.includes('loadDhoopShiftView'))).toBe(true);
-    expect(view.warnings.some((w) => w.includes('REQ-1-to-P'))).toBe(true);
+    expect(view.warnings.some((w) => w.includes('overview.hourlyWeather'))).toBe(true);
+  });
+
+  it('CONTRACT 1.2.0: DhoopShiftModule & loadDhoopShiftView use props.hourly and props.terraces without extra round-trips', async () => {
+    const listTerraces = vi.fn();
+    const api = { listTerraces } as unknown as ApiClient;
+    const props = {
+      trip: makeTrip(),
+      plan: samplePlan,
+      weather: weatherClear.snapshot,
+      hourly: weatherClear.hourly,
+      terraces: [terraceSmall],
+      api,
+      now: () => ist(BASE_DATE, '08:00'),
+    };
+    const syncView = DhoopShiftModule(props);
+    expect(syncView.result.state).toBe('ok');
+    expect(syncView.result.usedShortcut).toBe(true);
+    expect(syncView.warnings).toHaveLength(0);
+
+    const asyncView = await loadDhoopShiftView(props);
+    expect(asyncView.result.state).toBe('ok');
+    expect(listTerraces).not.toHaveBeenCalled();
+  });
+
+  it('CONTRACT 1.2.0: SunSideModule prefers props.hourly when provided', () => {
+    const view = SunSideModule({
+      trip: makeTrip(),
+      plan: samplePlan,
+      weather: weatherClear.snapshot,
+      hourly: weatherClear.hourly,
+      api: {} as ApiClient,
+      now: () => ist(BASE_DATE, '08:00'),
+    });
+    expect(view.result.reason).toBe('ok');
+    expect(view.result.side).toBe('right');
   });
 
   it('loadSunSideView uses shared hourly series when provided', async () => {

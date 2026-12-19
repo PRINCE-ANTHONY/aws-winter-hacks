@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
   createApiClient,
   type ModuleDescriptor,
@@ -76,6 +76,8 @@ describe('web shell', () => {
     expect(seen).toHaveBeenCalledWith({
       trip: overview.resolvedTrip,
       weather: overview.weather,
+      hourly: undefined,
+      terraces: [],
       api,
       now,
       plan: undefined,
@@ -100,5 +102,81 @@ describe('web shell', () => {
     fireEvent.click(retry);
     expect(await screen.findByText(overview.resolvedTrip!.name)).toBeTruthy();
     expect(getOverview).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads live Fog Mode status via the public loader without injecting HTML', async () => {
+    history.replaceState(null, '', '/#/fogmode');
+    const getFogModeStatus = vi.fn(async (tripId: string) => ({
+      tripId,
+      active: true,
+      state: 'ACTIVE' as const,
+      generation: 1,
+      epoch: 0,
+      band: 'On track' as const,
+      pRounded5: 85,
+      bandOnly: false,
+      sourceLabel: 'live tracker test feed',
+      dataAgeMin: 1,
+      heartbeatAtMs: now(),
+      stopReason: null,
+      progress: null,
+      tracks: [],
+      alternatives: [],
+      alternativesStatus: 'no_matches' as const,
+    }));
+    const api = {
+      ...createApiClient({ baseUrl: 'https://test.invalid' }),
+      getOverview: vi.fn(async () => overview),
+      getFogModeStatus,
+    };
+    render(<App api={api} now={now} />);
+    expect(await screen.findByText(/85% \(On track\)/)).toBeTruthy();
+    expect(getFogModeStatus).toHaveBeenCalledWith('trip');
+    expect(screen.getByText(/live tracker test feed/)).toBeTruthy();
+    expect(document.querySelector('img')).toBeNull();
+  });
+
+  it('loads live terraces for DhoopShift via the public loader when return time is set', async () => {
+    history.replaceState(null, '', '/#/dhoopshift');
+    const tripWithReturn = {
+      ...overview.resolvedTrip!,
+      expectedReturnMs: plan20000840.targetMs + 4 * 3600000,
+      terraceId: 'terr-1',
+    };
+    const listTerraces = vi.fn(async () => ({
+      items: [
+        {
+          terraceId: 'terr-1',
+          name: 'Roof',
+          lat: 12.97,
+          lon: 77.59,
+          rotationDeg: 0,
+          widthMeters: 10,
+          depthMeters: 10,
+          gridStepMeters: 1,
+          boxes: [],
+          rev: 1,
+          updatedAtMs: now(),
+        },
+      ],
+    }));
+    const hourlyWeather = [
+      {
+        timeMs: plan20000840.targetMs + 3600000,
+        dniWm2: 500,
+        cloudCoverPct: 10,
+        visibilityMetres: 10000,
+        precipProbPct: 0,
+      },
+    ];
+    const api = {
+      ...createApiClient({ baseUrl: 'https://test.invalid' }),
+      getOverview: vi.fn(async () => ({ ...overview, resolvedTrip: tripWithReturn, hourlyWeather })),
+      listTerraces,
+    };
+    render(<App api={api} now={now} />);
+    await waitFor(() => expect(listTerraces).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(/pending load via loadDhoopShiftView/i)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/hourly weather series missing/i)).toBeNull());
   });
 });

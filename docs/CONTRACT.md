@@ -58,7 +58,9 @@ Base `/v1`. Auth `Authorization: Bearer <device token>` except POST /device, POS
 ## 6. Cross-owner requests
 Write `docs/outbox/<you>/REQ-<n>-to-<owner>.md`: what you need, exact signature, example payload, deadline cycle. The owner reads it from backup next cycle. While waiting you use the stub.
 
-## 7. Current contract updates (CONTRACT_VERSION 1.1.0)
+## 7. Current contract updates (CONTRACT_VERSION 1.2.0)
+- `OverviewResponseSchema.hourlyWeather` (optional `HourlyWeather[]`) and `ModuleProps` optional `hourly?: HourlyWeather[]`, `terraces?: Terrace[]` (H REQ-1).
+- `createApiClient` auth exception restricted strictly to `POST /device`, `POST /device/refresh`, `GET /deletions/*`; `DELETE /device` always sends `Authorization: Bearer` (A REQ-1).
 - `DatedDeparturesSchema.arrivalsMs` (optional): per-departure scheduled arrival instants (`arrivalsMs.length === departuresMs.length` and `arrivalsMs[i] >= departuresMs[i]`), populated on the shared `overtakingExpress` fixture (`[08:55, 08:30]`).
 - `LiveTrackMapSchema` optional C2 fields: `scheduledDepartureMs`, `boardingCutoffMs`, `confirmedHoldUntilMs`, `headwayMin`, `vehicleKnown`.
 - `services/shared` runtime exports: `DocumentStore`, `InMemoryDocumentStore`, `ItemWriter`, `AllowListEntry` (incl. `allowedOps?: ('put'|'update'|'delete')[]`), `profileActiveCheck`, `keys.ts`, `auth.ts`, `quotas.ts`, `http.ts`.

@@ -122,6 +122,39 @@ it('folds unsent legs into create and rewrites the selected, active, and in-flig
   expect(state.trips[tmp]).toBeUndefined();
 });
 
+it('rewrites temporary terrace IDs across revisions, queued terrace edits, and trip references', async () => {
+  const q = queue();
+  const baseTerrace = {
+    terraceId: 'tmp_terrace',
+    name: 'Roof',
+    lat: 12.97,
+    lon: 77.59,
+    rotationDeg: 0,
+    widthMeters: 10,
+    depthMeters: 10,
+    gridStepMeters: 1,
+    boxes: [],
+  };
+  await q.terrace(baseTerrace, 0);
+  await q.terrace({ ...baseTerrace, name: 'Roof v2' }, 0);
+  await q.edit('trip', { terraceId: 'tmp_terrace' });
+  const upsertTerrace = vi
+    .fn()
+    .mockResolvedValueOnce({ applied: true, id: 'terr-real', revision: 1 })
+    .mockResolvedValueOnce({ applied: true, id: 'terr-real', revision: 2 });
+  const updateTrip = vi.fn().mockResolvedValue({ applied: true, id: 'trip', revision: 8 });
+  await q.flush(api({ upsertTerrace, updateTrip }));
+  expect(upsertTerrace.mock.calls.map((c) => [c[0].terrace.terraceId, c[0].baseRev])).toEqual([
+    ['tmp_terrace', 0],
+    ['terr-real', 1],
+  ]);
+  expect(updateTrip.mock.calls[0][1].terraceId).toBe('terr-real');
+  const s = await q.read();
+  expect(s.revisions['terrace:tmp_terrace']).toBeUndefined();
+  expect(s.revisions['terrace:terr-real']).toBe(2);
+  expect(s.trips.trip.terraceId).toBe('terr-real');
+});
+
 it.each([true, false])('distinguishes my deletion (%s) from expiration after a restart', async (mine) => {
   const q = queue();
   if (mine) await q.remove('trip');

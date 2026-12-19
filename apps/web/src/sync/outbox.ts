@@ -67,13 +67,21 @@ function rewrite(s: Local, tmp: string, real: string) {
     s.trips[real] = { ...s.trips[tmp], tripId: real };
     delete s.trips[tmp];
   }
+  const tmpTerraceKey = 'terrace:' + tmp;
+  const realTerraceKey = 'terrace:' + real;
+  if (tmp !== real && tmpTerraceKey in s.revisions) {
+    s.revisions[realTerraceKey] = s.revisions[tmpTerraceKey];
+    delete s.revisions[tmpTerraceKey];
+  }
   s.deleted = s.deleted.map((id) => (id === tmp ? real : id));
   for (const t of Object.values(s.trips)) if (t.terraceId === tmp) t.terraceId = real;
   for (const p of s.pending) {
     if (p.id === tmp) p.id = real;
+    if (p.id === tmpTerraceKey) p.id = realTerraceKey;
     if (p.base !== undefined) continue;
     if (p.kind === 'select' && p.selectedTripId === tmp) p.selectedTripId = real;
     if ((p.kind === 'edit' || p.kind === 'create') && p.body.terraceId === tmp) p.body.terraceId = real;
+    if (p.kind === 'terrace' && p.body.terraceId === tmp) p.body.terraceId = real;
   }
 }
 function forget(s: Local, id: string) {
@@ -191,9 +199,10 @@ export class Outbox {
   }
   terrace(body: UpsertTerraceRequest['terrace'], rev: number) {
     return this.change((s) => {
-      const id = 'terrace:' + body.terraceId;
+      const terraceId = s.aliases[body.terraceId] ?? body.terraceId;
+      const id = 'terrace:' + terraceId;
       s.revisions[id] ??= rev;
-      this.add(s, id, { kind: 'terrace', body });
+      this.add(s, id, { kind: 'terrace', body: { ...body, terraceId } });
     });
   }
   remove(ref: string) {
