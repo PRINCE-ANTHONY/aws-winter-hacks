@@ -12,3 +12,18 @@ export {
   handleDeleteTerrace,
   type OverviewHandlerCtx,
 } from './overview';
+export {
+  HONEST_DELETION_NOTICE,
+  STALLED_CLEANUP_RETRY_MS,
+  handleDeleteDevice,
+  handleGetDeletionStatus,
+  runDeviceCleanup,
+  type DeletionHooks,
+} from './deletion';
+export {
+  RETENTION_TTL_SEC,
+  REFRESH_INTERVAL_MS,
+  MAX_TERRACES_REFRESH,
+  MAX_ANNOUNCEMENTS_REFRESH,
+  refreshOverviewRetention,
+} from './retention';

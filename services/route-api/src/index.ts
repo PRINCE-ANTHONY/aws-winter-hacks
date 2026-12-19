@@ -8,6 +8,7 @@ export {
   handleReplaceLegs,
   handleDuplicateTrip,
   handleDeleteTrip,
+  eraseDeviceTrips,
   type RouteHandlerCtx,
 } from './trips';
 export {
