@@ -115,7 +115,13 @@ importers:
       '@winterwise/shared':
         specifier: workspace:*
         version: link:../shared
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
     devDependencies:
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
       typescript:
         specifier: ^5.7.2
         version: 5.9.3

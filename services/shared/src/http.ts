@@ -1,4 +1,4 @@
-import type { ZodType } from 'zod';
+import type { ZodType, ZodTypeDef } from 'zod';
 import type { ErrorEnvelope } from '@winterwise/contracts';
 
 export const DEFAULT_MAX_BODY_BYTES = 64 * 1024;
@@ -55,7 +55,7 @@ export function errorResponse(err: unknown, extraHeaders: Record<string, string>
   return jsonResponse(500, envelope, extraHeaders);
 }
 
-export function parseJsonBody<T>(raw: string | undefined, schema: ZodType<T>, maxBytes = DEFAULT_MAX_BODY_BYTES): T {
+export function parseJsonBody<T>(raw: string | undefined, schema: ZodType<T, ZodTypeDef, unknown>, maxBytes = DEFAULT_MAX_BODY_BYTES): T {
   const bytes = Buffer.byteLength(raw ?? '', 'utf8');
   if (bytes > maxBytes) {
     throw new HttpError(400, 'BAD_REQUEST', `Request body exceeds ${maxBytes} bytes`);

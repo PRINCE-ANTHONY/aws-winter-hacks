@@ -1,15 +1,17 @@
 # status
-cycle: 1
-sha: 365f392
+cycle: 2
+sha: 0097428
 done:
-  - Implemented services/shared (InMemoryDocumentStore with atomic TransactWriteItems, spec 6.2 key builders, deterministic HMAC tripId/alertId/scheduleName, ItemWriter with attribute-level allow-lists + PROFILE-active check + forbidden Google-field block, HS256 access tokens & strongly-consistent PROFILE verification, hourly device/IP quotas, HTTP/CORS helpers)
-  - Implemented services/overview-api device session (POST /v1/device with hashed renewal credential & 60/h IP rate limit; POST /v1/device/refresh with day 20 to < day 44 window, rotation & lost-response retry safety)
-  - Expanded root template.yaml (DynamoDB table, HttpApi, winterwise-trips & winterwise-maint Scheduler groups, SQS failure queues, overview-api & route-api Lambdas, nested tracker stack)
-  - Added Cycle 1 unit and edge tests (EDGE #16, #19, #20)
+  - Implemented services/route-api trips CRUD (GET/POST /trips, GET/PUT/DELETE /trips/{id}, PUT /trips/{id}/legs, POST /trips/{id}/duplicate)
+  - Enforced length-prefixed HMAC tripId, MUT# digest replay vs 409 conflict, stale baseRev {applied:false,reason:'stale',currentRev}, check order (auth -> replay -> baseRev)
+  - Enforced DST-transition 422 rejection (spec 7.1), max 12 legs/dir & 6 road legs/dir, coalesced retained leg ids (exactly 54 actions worst case), structural-edit 422 while TRACKSTATE exists
+  - Fixed scripts/promote.sh to run pnpm install after each branch merge and capture full final gate log; merged H Cycle 1 into stable-c2
+  - Fulfilled Z REQ-1-to-P.md (CONTRACT_VERSION 1.1.0: DatedDepartures.arrivalsMs, LiveTrackMap C2 optional fields, shared ItemWriter reply)
 tests_added:
-  - services/shared/tests/c1.test.ts
-  - services/overview-api/tests/device.test.ts
-  - tests/edge/c1-ownership-auth.test.ts
+  - services/route-api/tests/trips.test.ts
+  - tests/edge/c2-sun-and-routes.test.ts
 requests: []
+replies:
+  - docs/outbox/P/REPLY-1-to-Z.md
 blocked_on: [none]
 status: READY
