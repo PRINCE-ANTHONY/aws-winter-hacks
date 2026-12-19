@@ -154,29 +154,26 @@ describe('Cycle 6 full-backend cross-owner integration (P overview-api + P route
     expect(started.slotId).toBeGreaterThanOrEqual(1);
     expect(started.slotId).toBeLessThanOrEqual(5);
 
-    // 5. Transition check for REQ-3-to-Z (Issue #1): accept devicePk (spec §6.2) or legacy tripPk
-    // so Z can push the fix cleanly through the pre-push gate. Once Z lands, tighten to devicePk only.
+    // 5. Spec §6.2: TRACKSTATE lives on DEVICE#<deviceId> and blocks outbound structural edits with 422.
     const trackStateAtDevice = await store.get({ pk: devicePk(dev.deviceId), sk: SK.TRACKSTATE });
-    const trackStateAtTrip = await store.get({ pk: tripPk(dev.deviceId, trip.tripId), sk: SK.TRACKSTATE });
-    expect(trackStateAtDevice ?? trackStateAtTrip).not.toBeNull();
-    if (trackStateAtDevice) {
-      const structuralWhileTracking = await routeTripsHttp(
-        {
-          rawPath: `/v1/trips/${trip.tripId}/legs`,
-          headers: { authorization: authHeader },
-          body: JSON.stringify({
-            clientMutationId: 'fb-blocked-struct',
-            baseRev: commitRes.plan.planRevision,
-            outboundLegs: plan20000840.legs.slice(0, 1),
-            returnLegs: [],
-            transfers: [],
-          }),
-          requestContext: { http: { method: 'PUT' } },
-        },
-        { store, auth: AUTH_CFG, allowedOrigins: ORIGINS, now: () => t0 + 3000 },
-      );
-      expect(structuralWhileTracking.statusCode).toBe(422);
-    }
+    expect(trackStateAtDevice).not.toBeNull();
+    expect(await store.get({ pk: tripPk(dev.deviceId, trip.tripId), sk: SK.TRACKSTATE })).toBeNull();
+    const structuralWhileTracking = await routeTripsHttp(
+      {
+        rawPath: `/v1/trips/${trip.tripId}/legs`,
+        headers: { authorization: authHeader },
+        body: JSON.stringify({
+          clientMutationId: 'fb-blocked-struct',
+          baseRev: commitRes.plan.planRevision,
+          outboundLegs: plan20000840.legs.slice(0, 1),
+          returnLegs: [],
+          transfers: [],
+        }),
+        requestContext: { http: { method: 'PUT' } },
+      },
+      { store, auth: AUTH_CFG, allowedOrigins: ORIGINS, now: () => t0 + 3000 },
+    );
+    expect(structuralWhileTracking.statusCode).toBe(422);
 
     // 6. Z's tracker-tick runs one scheduled minute against P's committed HEADER/RUN/PROFILE
     const tickNow = t0 + 60_000;
