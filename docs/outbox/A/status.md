@@ -1,6 +1,6 @@
 # status
-cycle: 23
-sha: 7d2b007b11ee047740356d2c460abeb46fe4b4ca
+cycle: 29
+sha: b8c9e8a6702db3881240b059db92dfa5270f1e60
 done:
   - Web shell, production offline assets, module host and contract-based MSW handlers
   - Device authentication, locked renewal, offline trip edits and sync, stale and archived copies
@@ -12,6 +12,7 @@ done:
   - Passed hourlyWeather and terraces (CONTRACT_VERSION 1.2.0) into ModuleHost and live loaders
   - Included synthetic weatherClear.hourly in MSW GET /v1/overview (CONTRACT_VERSION 1.2.0)
   - Verified full compatibility with stable-c23 (DynamoDB store, Open-Meteo weather fetcher, Lambda handlers; 274/274 tests green)
+  - Synced to stable-c29 (b8c9e8a): includes P's README contributor attribution note for @Arjunbs2006 and all 19 dev-a commits
 tests_added:
   - apps/web/tests/manifest.test.ts
   - apps/web/tests/shell.test.tsx
@@ -26,5 +27,5 @@ resolved:
   - REQ-2-to-P.md (via REPLY-3-to-A.md, stable-c11)
   - REQ-3-to-H.md (via REPLY-3-to-A.md, stable-c12; wired in App.tsx)
   - H REQ-1-to-P.md (via REPLY-4-to-H.md, stable-c13; consumed in App.tsx and MSW mocks)
-blocked_on: [live weather/provider connections, real-device checks, deployed E2E verification, UI/UX design deferred]
+blocked_on: [live weather/provider connections, real-device checks, deployed E2E verification, UI/UX redesign held locally until finalized]
 status: READY FOR INTEGRATION
