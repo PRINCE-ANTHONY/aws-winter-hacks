@@ -23,3 +23,9 @@ export {
   type TrackerTickLambdaEnv,
   type TrackerTickLambdaFactoryDeps,
 } from './lambda';
+export {
+  createLambdaTrackerApiInvoker,
+  createSnsDeliveryPort,
+  type LambdaInvokeClientLike,
+  type SnsPublishClientLike,
+} from './aws-adapters';

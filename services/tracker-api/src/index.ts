@@ -26,3 +26,8 @@ export {
   type TrackerApiLambdaEnv,
   type TrackerApiLambdaFactoryDeps,
 } from './lambda';
+export {
+  EventBridgeSchedulerAdapter,
+  type EventBridgeSchedulerAdapterOptions,
+  type EventBridgeSchedulerClientLike,
+} from './aws-scheduler';
