@@ -1,5 +1,5 @@
 # status
-cycle: 35
+cycle: 36
 sha: pending-push
 done:
   - Integrated ALL FOUR agents (P, H, Z, A) cleanly on origin/backup (CONTRACT_VERSION 1.2.0)
@@ -11,6 +11,7 @@ done:
   - Added ephemeral Google Routes v2 OPTIMISTIC/PESSIMISTIC fetcher (FieldMask routes.duration only) with 10-min in-memory cache, 4 km walk cap, and HTTP 429 onQuotaExhausted hook (stable-c35)
   - Added env-validated Lambda factories (services/{overview-api,route-api}/src/lambda.ts) and c25-client-to-routers.test.ts (zero MSW mocks)
   - Integrated Z's c26-c31 (tracker Lambda factories, AWS adapters, AllowedOrigin/ALARM_TOPIC_ARN, live-test handoff) and fulfilled Z REQ-3-to-P (REPLY-5-to-Z.md)
+  - Transferred apps/web/** ownership from A to H in ownership.json (c36) so Harshith can push the redesign on dev-h without pre-push block
   - Every single REQ across all four outboxes is resolved (0 open REQs, 0 redo tickets)
 tests_added:
   - tests/integration/c6-full-backend.test.ts (strict devicePk + 422 assertion)
