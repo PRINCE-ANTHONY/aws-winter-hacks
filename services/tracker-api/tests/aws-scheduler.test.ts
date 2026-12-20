@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EventBridgeSchedulerAdapter, type EventBridgeSchedulerClientLike } from '../src/index';
+import { InMemoryDocumentStore, SK, devicePk, deriveTripId, signAccessToken, tripPk } from '@winterwise/shared';
+import {
+  EventBridgeSchedulerAdapter,
+  createTrackerApiLambdaHandler,
+  type EventBridgeSchedulerClientLike,
+} from '../src/index';
 
 const GROUP = 'winterwise-trips-dev';
 const ROLE = 'arn:aws:iam::000000000000:role/scheduler-invoke';
@@ -92,5 +97,129 @@ describe('EventBridgeSchedulerAdapter (spec 5.1, 9.1)', () => {
     await expect(adapter.get('winterwise-maint-dev', 'w-1')).rejects.toThrow(/SCHEDULER_GUARD/);
     await expect(adapter.get(GROUP, 'bad-prefix')).rejects.toThrow(/SCHEDULER_GUARD/);
     await expect(adapter.get(GROUP, `w-${'a'.repeat(45)}`)).rejects.toThrow(/SCHEDULER_GUARD/);
+  });
+
+  it('round-trips start -> idempotent restart (ISO EndDate) -> stop through createTrackerApiLambdaHandler', async () => {
+    const { client, items } = makeFakeClient();
+    const isoClient: EventBridgeSchedulerClientLike = {
+      createSchedule: (input) => client.createSchedule(input),
+      deleteSchedule: (input) => client.deleteSchedule(input),
+      async getSchedule(input) {
+        const res = await client.getSchedule(input);
+        return {
+          ...res,
+          EndDate: res.EndDate instanceof Date ? res.EndDate.toISOString() : res.EndDate,
+        };
+      },
+    };
+    const scheduler = new EventBridgeSchedulerAdapter({
+      client: isoClient,
+      allowedTripGroup: GROUP,
+      roleArn: ROLE,
+      dlqArn: DLQ,
+    });
+    const store = new InMemoryDocumentStore();
+    const authSecret = 'z'.repeat(32);
+    const serverKey = 'k'.repeat(24);
+    const now = Date.parse('2026-12-20T08:00:00+05:30');
+    const deviceId = 'a'.repeat(32);
+    const tripId = deriveTripId(serverKey, deviceId, 'glue-trip');
+    const token = signAccessToken(
+      { secret: authSecret, issuer: 'winterwise', audience: 'winterwise-app' },
+      { deviceId, tokenVersion: 1, issuedAtMs: now },
+    );
+
+    await store.transactWrite([
+      {
+        kind: 'put',
+        key: { pk: devicePk(deviceId), sk: SK.PROFILE },
+        itemType: 'PROFILE',
+        item: { deviceId, status: 'active', tokenVersion: 1, expireAt: now + 86_400_000 },
+      },
+      {
+        kind: 'put',
+        key: { pk: devicePk(deviceId), sk: SK.tripPointer(tripId) },
+        itemType: 'TRIP#',
+        item: { tripId, expireAt: now + 86_400_000 },
+      },
+      {
+        kind: 'put',
+        key: { pk: tripPk(deviceId, tripId), sk: SK.HEADER },
+        itemType: 'HEADER',
+        item: {
+          tripId,
+          owner: deviceId,
+          targetMs: now + 40 * 60_000,
+          campusBufferMin: 5,
+          marginMin: 0,
+          structuralRev: 1,
+          inputRevision: 1,
+          planRevision: 1,
+          transfers: [],
+          outboundLegs: [],
+          expireAt: now + 86_400_000,
+        },
+      },
+      {
+        kind: 'put',
+        key: { pk: tripPk(deviceId, tripId), sk: SK.PLAN },
+        itemType: 'PLAN',
+        item: {
+          tripId,
+          inputRevision: 1,
+          planRevision: 1,
+          direction: 'outbound',
+          dataTimeMs: now,
+          chosenDepartureMs: now,
+          qualityLabel: 'schedule_only',
+          seed: 'glue-seed',
+          w: 0,
+          wQuality: 'full',
+          modelVersion: 'v3.7',
+          timetables: [],
+          expireAt: now + 86_400_000,
+        },
+      },
+    ]);
+
+    const handler = createTrackerApiLambdaHandler({
+      env: {
+        TABLE_NAME: 'winterwise-dev',
+        ALLOWED_ORIGIN: 'https://app.winterwise.test',
+        JWT_SECRET: authSecret,
+        SERVER_KEY: serverKey,
+        SCHEDULER_GROUP_TRIPS: GROUP,
+        TRACKER_TICK_ARN: TARGET,
+      },
+      store,
+      scheduler,
+      nowMs: () => now,
+    });
+
+    const startEvent = {
+      rawPath: `/v1/fogmode/${tripId}/start`,
+      headers: { Authorization: `Bearer ${token}`, Origin: 'https://app.winterwise.test' },
+      body: JSON.stringify({ expectedInputRevision: 1, expectedPlanRevision: 1 }),
+      requestContext: { http: { method: 'POST' } },
+    };
+
+    const s1 = (await handler(startEvent)) as { statusCode: number; body: string };
+    expect(s1.statusCode).toBe(200);
+    expect(JSON.parse(s1.body).state).toBe('ACTIVE');
+    expect(items.size).toBe(1);
+
+    const s2 = (await handler(startEvent)) as { statusCode: number; body: string };
+    expect(s2.statusCode).toBe(200);
+    expect(JSON.parse(s2.body).generation).toBe(JSON.parse(s1.body).generation);
+    expect(items.size).toBe(1);
+
+    const stopRes = (await handler({
+      rawPath: `/v1/fogmode/${tripId}/stop`,
+      headers: { Authorization: `Bearer ${token}` },
+      requestContext: { http: { method: 'POST' } },
+    })) as { statusCode: number };
+    expect(stopRes.statusCode).toBe(200);
+    expect(items.size).toBe(0);
+    expect(await store.get({ pk: devicePk(deviceId), sk: SK.TRACKSTATE })).toBeNull();
   });
 });

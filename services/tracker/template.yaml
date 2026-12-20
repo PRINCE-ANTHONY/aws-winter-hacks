@@ -24,6 +24,10 @@ Parameters:
   HttpApiId:
     Type: String
     Default: ''
+  AllowedOrigin:
+    Type: String
+    Default: ''
+    Description: Amplify Hosting / dev origin for strict CORS on tracker-api (spec 11.1).
 
 Conditions:
   HasHttpApi: !Not [!Equals [!Ref HttpApiId, '']]
@@ -86,6 +90,7 @@ Resources:
       MemorySize: 512
       Environment:
         Variables:
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
           TRACKER_TICK_ARN: !GetAtt TrackerTickFunction.Arn
           TRIP_SCHEDULER_ROLE_ARN: !GetAtt TripSchedulerInvokeRole.Arn
           SCHEDULER_DLQ_ARN: !Ref SchedulerDlqArn
@@ -220,6 +225,7 @@ Resources:
       Environment:
         Variables:
           TRACKER_API_ARN: !GetAtt TrackerApiFunction.Arn
+          ALARM_TOPIC_ARN: !Ref TrackerAlarmTopic
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref TableName

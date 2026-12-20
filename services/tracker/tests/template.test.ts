@@ -47,7 +47,10 @@ describe('services/tracker nested SAM template invariants (spec 5.1, 5.3, 14)', 
     }
   });
 
-  it('declares winterwise-maint schedules and CloudWatch alarms', () => {
+  it('declares winterwise-maint schedules, env vars for Lambda factories, and CloudWatch alarms', () => {
+    expect(tpl).toContain('AllowedOrigin:');
+    expect(tpl).toContain('ALLOWED_ORIGIN: !Ref AllowedOrigin');
+    expect(tpl).toContain('ALARM_TOPIC_ARN: !Ref TrackerAlarmTopic');
     expect(tpl).toContain('MaintenanceDrainSchedule:');
     expect(tpl).toContain('DailySweepSchedule:');
     expect(tpl).toContain('TickErrorsAlarm:');
