@@ -49,14 +49,26 @@ export function createOverviewLambdaHandler(
 
   return async (event: HttpApiV2Event): Promise<ApiResponse> => {
     const nowMs = deps.now?.() ?? Date.now();
-    // Fetch once per invocation only for GET /v1/overview.
-    let cachedWeather: Awaited<ReturnType<typeof fetchOpenMeteoWeather>> | null = null;
-    const loadWeather = async () => {
-      if (!hasCoords) return { snapshot: null, hourly: undefined };
-      if (!cachedWeather) {
-        cachedWeather = await fetchOpenMeteoWeather({ lat, lon, nowMs, fetchImpl: deps.fetchImpl });
+    // Fetch once per coordinate pair per invocation (only for GET /v1/overview).
+    const cachedByCoords = new Map<string, Promise<Awaited<ReturnType<typeof fetchOpenMeteoWeather>>>>();
+    const loadWeather = (coords?: { lat: number; lon: number }) => {
+      const targetLat = coords?.lat ?? lat;
+      const targetLon = coords?.lon ?? lon;
+      if (!coords && !hasCoords) {
+        return Promise.resolve({ snapshot: null, hourly: undefined });
       }
-      return cachedWeather;
+      const key = `${targetLat},${targetLon}`;
+      let pending = cachedByCoords.get(key);
+      if (!pending) {
+        pending = fetchOpenMeteoWeather({
+          lat: targetLat,
+          lon: targetLon,
+          nowMs,
+          fetchImpl: deps.fetchImpl,
+        });
+        cachedByCoords.set(key, pending);
+      }
+      return pending;
     };
 
     return routeOverviewHttp(event, {
@@ -65,8 +77,8 @@ export function createOverviewLambdaHandler(
       allowedOrigins,
       now: () => nowMs,
       deletionHooks: deps.deletionHooks,
-      getWeather: async () => (await loadWeather()).snapshot,
-      getHourlyWeather: async () => (await loadWeather()).hourly,
+      getWeather: async (_tripId, coords) => (await loadWeather(coords)).snapshot,
+      getHourlyWeather: async (_tripId, coords) => (await loadWeather(coords)).hourly,
     });
   };
 }
