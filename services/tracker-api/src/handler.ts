@@ -1,4 +1,4 @@
-import { getCorsHeaders, type ApiResponse } from '@winterwise/shared';
+import { getCorsHeaders, jsonResponse, type ApiResponse } from '@winterwise/shared';
 import { handleInternalOp } from './handlers';
 import type { InternalTrackerEvent, TrackerApiDeps } from './ports';
 import { routeTrackerRequest } from './router';
@@ -50,17 +50,21 @@ export async function handleTrackerEvent(
     return handleInternalOp(deps, event);
   }
 
-  const httpEvent = event as TrackerHttpApiV2Event;
-  const method = httpEvent.requestContext.http.method.toUpperCase();
+  const httpEvent = event as Partial<TrackerHttpApiV2Event>;
   const origin = getHeader(httpEvent.headers, 'origin');
   const cors = getCorsHeaders(origin, deps.allowedOrigins ?? []);
+  const method = httpEvent.requestContext?.http?.method;
+  if (typeof method !== 'string' || typeof httpEvent.rawPath !== 'string') {
+    return withCors(jsonResponse(400, { code: 'BAD_REQUEST', message: 'Invalid tracker event' }), cors);
+  }
+  const upperMethod = method.toUpperCase();
 
-  if (method === 'OPTIONS') {
+  if (upperMethod === 'OPTIONS') {
     return withCors({ statusCode: 204, headers: {}, body: '' }, cors);
   }
 
   const res = await routeTrackerRequest(deps, {
-    method,
+    method: upperMethod,
     path: httpEvent.rawPath,
     authorization: getHeader(httpEvent.headers, 'authorization'),
     rawBody: httpEvent.body,

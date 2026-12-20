@@ -1,6 +1,17 @@
 import { SK, slotPk, tripPk, type DocumentStore } from '@winterwise/shared';
 
 export { trackerSweepAllowList } from './allowlist';
+export {
+  createTrackerSweepLambdaHandler,
+  type TrackerSweepLambdaEnv,
+  type TrackerSweepLambdaFactoryDeps,
+} from './lambda';
+export {
+  createLambdaReconcileInvoker,
+  createSweepSchedulerReader,
+  type SweepLambdaClientLike,
+  type SweepSchedulerClientLike,
+} from './aws-adapters';
 
 export interface SweepScheduleSummary {
   readonly name: string;
