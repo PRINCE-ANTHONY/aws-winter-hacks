@@ -1,0 +1,143 @@
+/* WinterWise • Atlantic | Dusk & Dawn design tokens
+ * Matches the approved WinterWise-Dusk-and-Dawn.html reference palette.
+ * Night ("Dusk") is default; Day ("Dawn") activates via [data-theme="light"]
+ * or prefers-color-scheme: light when in Auto mode.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #091522;
+  --text: #f3f8ff;
+  --soft: #b2c5d8;
+  --acc: #a0efdd;
+  --button: #aff3e4;
+  --button-hover: #c5f7ec;
+  --on: #0a292c;
+  --line: rgba(255, 255, 255, 0.13);
+  --line-strong: rgba(255, 255, 255, 0.24);
+  --panel: #102233;
+  --lift: #193449;
+  --glass: rgba(17, 36, 53, 0.62);
+  --good: #b9f6dd;
+  --good-bg: rgba(160, 239, 221, 0.12);
+  --warning: #ffc59f;
+  --warning-bg: rgba(255, 197, 159, 0.12);
+  --danger: #ff9c8e;
+  --danger-bg: rgba(255, 120, 102, 0.14);
+  --hero-shadow: 0 15px 36px rgba(4, 14, 28, 0.32);
+  --card-shadow: 0 12px 28px rgba(4, 14, 28, 0.22);
+  --cta-glow: 0 6px 26px rgba(122, 222, 193, 0.22);
+  --scrim-night-opacity: 1;
+  --scrim-day-opacity: 0;
+  --sky-btn-bg: rgba(9, 33, 55, 0.66);
+  --sky-btn-border: rgba(228, 246, 255, 0.32);
+  --sky-btn-ink: #f3f9ff;
+  --sky-btn-hover: #10294b;
+
+  /* Tool sigil tints (night) */
+  --sigil-budget-bg: #193449;
+  --sigil-budget-fg: #a0efdd;
+  --sigil-sun-bg: #442e26;
+  --sigil-sun-fg: #ffcc86;
+  --sigil-dry-bg: #37294d;
+  --sigil-dry-fg: #e1c9ff;
+  --sigil-fog-bg: #15385c;
+  --sigil-fog-fg: #abd7ff;
+
+  /* Typography — CSP-safe zero-download stacks matching the reference */
+  --font-ui: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-serif: Georgia, 'Times New Roman', serif;
+  --font-numeral: 'Times New Roman', Georgia, serif;
+  --font-mono: ui-monospace, Consolas, 'Cascadia Mono', Menlo, monospace;
+
+  /* Radii */
+  --radius-card: 1.25rem;
+  --radius-panel: 1.375rem;
+  --radius-md: 1rem;
+  --radius-pill: 999px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+
+    --bg: #f4f8fc;
+    --text: #112c46;
+    --soft: #445e73;
+    --acc: #00655e;
+    --button: #124660;
+    --button-hover: #145576;
+    --on: #ffffff;
+    --line: rgba(25, 61, 87, 0.15);
+    --line-strong: rgba(25, 61, 87, 0.28);
+    --panel: #ffffff;
+    --lift: #e5f3f7;
+    --glass: rgba(255, 255, 255, 0.78);
+    --good: #075b49;
+    --good-bg: rgba(7, 91, 73, 0.09);
+    --warning: #942c1b;
+    --warning-bg: rgba(148, 44, 27, 0.09);
+    --danger: #942c1b;
+    --danger-bg: rgba(148, 44, 27, 0.09);
+    --hero-shadow: 0 10px 30px rgba(26, 57, 88, 0.09);
+    --card-shadow: 0 8px 25px rgba(38, 73, 90, 0.06);
+    --cta-glow: 0 8px 22px rgba(18, 70, 96, 0.22);
+    --scrim-night-opacity: 0;
+    --scrim-day-opacity: 1;
+    --sky-btn-bg: rgba(255, 255, 255, 0.88);
+    --sky-btn-border: #ffffff;
+    --sky-btn-ink: #143556;
+    --sky-btn-hover: #ffffff;
+
+    --sigil-budget-bg: #e5f3f7;
+    --sigil-budget-fg: #00655e;
+    --sigil-sun-bg: #fff0d7;
+    --sigil-sun-fg: #a55410;
+    --sigil-dry-bg: #f0eaff;
+    --sigil-dry-fg: #6f4498;
+    --sigil-fog-bg: #e3f0ff;
+    --sigil-fog-fg: #225694;
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f4f8fc;
+  --text: #112c46;
+  --soft: #445e73;
+  --acc: #00655e;
+  --button: #124660;
+  --button-hover: #145576;
+  --on: #ffffff;
+  --line: rgba(25, 61, 87, 0.15);
+  --line-strong: rgba(25, 61, 87, 0.28);
+  --panel: #ffffff;
+  --lift: #e5f3f7;
+  --glass: rgba(255, 255, 255, 0.78);
+  --good: #075b49;
+  --good-bg: rgba(7, 91, 73, 0.09);
+  --warning: #942c1b;
+  --warning-bg: rgba(148, 44, 27, 0.09);
+  --danger: #942c1b;
+  --danger-bg: rgba(148, 44, 27, 0.09);
+  --hero-shadow: 0 10px 30px rgba(26, 57, 88, 0.09);
+  --card-shadow: 0 8px 25px rgba(38, 73, 90, 0.06);
+  --cta-glow: 0 8px 22px rgba(18, 70, 96, 0.22);
+  --scrim-night-opacity: 0;
+  --scrim-day-opacity: 1;
+  --sky-btn-bg: rgba(255, 255, 255, 0.88);
+  --sky-btn-border: #ffffff;
+  --sky-btn-ink: #143556;
+  --sky-btn-hover: #ffffff;
+
+  --sigil-budget-bg: #e5f3f7;
+  --sigil-budget-fg: #00655e;
+  --sigil-sun-bg: #fff0d7;
+  --sigil-sun-fg: #a55410;
+  --sigil-dry-bg: #f0eaff;
+  --sigil-dry-fg: #6f4498;
+  --sigil-fog-bg: #e3f0ff;
+  --sigil-fog-fg: #225694;
+}
