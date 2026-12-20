@@ -6,7 +6,7 @@
     "P": { "role": "backend lead + integrator", "tool": "antigravity", "githubUser": "PRINCE-ANTHONY",
       "paths": [
         "ownership.json", "AGENTS.md", "package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "tsconfig*.json",
-        ".gitignore", ".gitattributes", ".npmrc", ".env.example", "README.md",
+        ".gitignore", ".gitattributes", ".npmrc", ".env.example", "amplify.yml", "README.md",
         "scripts/**", ".githooks/**", ".github/**", "docs/CONTRACT.md", "docs/WORKFLOW.md", "docs/EDGE_CATALOG.md",
         "docs/START_HERE.md", "docs/spec/**", "docs/redo/**", "docs/prompts/**", "docs/outbox/P/**",
         "packages/contracts/**", "packages/core/package.json", "packages/core/tsconfig.json", "packages/core/vitest.config.ts", "packages/core/src/index.ts",

@@ -1,5 +1,5 @@
 # status
-cycle: 37
+cycle: 41
 sha: pending-push
 done:
   - Integrated ALL FOUR agents (P, H, Z, A) cleanly on origin/backup (CONTRACT_VERSION 1.2.0)
@@ -11,7 +11,8 @@ done:
   - Added ephemeral Google Routes v2 OPTIMISTIC/PESSIMISTIC fetcher (FieldMask routes.duration only) with 10-min in-memory cache, 4 km walk cap, and HTTP 429 onQuotaExhausted hook (stable-c35)
   - Added env-validated Lambda factories (services/{overview-api,route-api}/src/lambda.ts) and c25-client-to-routers.test.ts (zero MSW mocks)
   - Integrated Z's c26-c31 (tracker Lambda factories, AWS adapters, AllowedOrigin/ALARM_TOPIC_ARN, live-test handoff) and fulfilled Z REQ-3-to-P (REPLY-5-to-Z.md)
-  - Restored apps/web/** ownership to A in ownership.json (c37, resolving A REQ-4-to-P via REPLY-6-to-A.md) so Arjun can push Atlantic Dusk & Dawn directly on dev-a
+  - Restored apps/web/** ownership to A (c37, REPLY-6-to-A.md) and integrated Dusk & Dawn redesign (stable-c38, 96f7549) + H-c37 redo reset
+  - Implemented all 4 P items from Z DEPLOY-FIX-AWS-AMPLIFY.md (c41): root template.yaml (!Split CORS + NoEcho JwtSecret/ServerKey/GoogleRoutesApiKey forwarded to TrackerNestedStack), overview-api & route-api src/entrypoint.ts + tests, root amplify.yml (Cache-Control: no-cache on /sw.js), and scripts/build-lambdas.mjs (all 5 dist/handler.js bundles verified exporting handler)
   - Every single REQ across all four outboxes is resolved (0 open REQs, 0 redo tickets)
 tests_added:
   - tests/integration/c6-full-backend.test.ts (strict devicePk + 422 assertion)
