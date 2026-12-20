@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { LegDef } from '@winterwise/contracts';
-import { createGoogleRoutesBoundsFetcher, parseGoogleDurationMinutes } from '../src/routes-client';
+import {
+  createGoogleRoutesBoundsFetcher,
+  haversineKm,
+  parseGoogleDurationMinutes,
+} from '../src/routes-client';
 
 const DRIVE_LEG: LegDef = {
   legId: 'drv-1',
@@ -13,7 +17,7 @@ const DRIVE_LEG: LegDef = {
   toCoord: { lat: 12.9352, lon: 77.6245 },
 };
 
-describe('createGoogleRoutesBoundsFetcher (spec §7.2, §11.5)', () => {
+describe('createGoogleRoutesBoundsFetcher (spec §7.2, §11.5; Z handoff)', () => {
   it('parses Google duration strings strictly in seconds -> minutes', () => {
     expect(parseGoogleDurationMinutes('1200s')).toBe(20);
     expect(parseGoogleDurationMinutes('90.5s')).toBeCloseTo(90.5 / 60, 6);
@@ -21,7 +25,8 @@ describe('createGoogleRoutesBoundsFetcher (spec §7.2, §11.5)', () => {
     expect(parseGoogleDurationMinutes('-5s')).toBeNull();
   });
 
-  it('requests ONLY routes.duration with OPTIMISTIC and PESSIMISTIC in parallel', async () => {
+  it('requests ONLY routes.duration with OPTIMISTIC and PESSIMISTIC in parallel and caches in memory for 10 min', async () => {
+    let clockMs = Date.parse('2026-12-20T02:30:00Z');
     const calls: Array<{ headers: Record<string, string>; body: Record<string, unknown> }> = [];
     const mockFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
       const headers = (init?.headers ?? {}) as Record<string, string>;
@@ -34,8 +39,13 @@ describe('createGoogleRoutesBoundsFetcher (spec §7.2, §11.5)', () => {
       );
     }) as unknown as typeof fetch;
 
-    const fetcher = createGoogleRoutesBoundsFetcher({ apiKey: 'test-key', fetchImpl: mockFetch });
-    const bounds = await fetcher(DRIVE_LEG, Date.parse('2026-12-20T02:30:00Z'));
+    const fetcher = createGoogleRoutesBoundsFetcher({
+      apiKey: 'test-key',
+      fetchImpl: mockFetch,
+      now: () => clockMs,
+    });
+    const depMs = Date.parse('2026-12-20T02:30:00Z');
+    const bounds = await fetcher(DRIVE_LEG, depMs);
 
     expect(bounds).toEqual({ m: 20, M: 35 });
     expect(calls).toHaveLength(2);
@@ -45,8 +55,45 @@ describe('createGoogleRoutesBoundsFetcher (spec §7.2, §11.5)', () => {
       expect(c.body.routingPreference).toBe('TRAFFIC_AWARE_OPTIMAL');
     }
     expect(calls.map((c) => c.body.trafficModel).sort()).toEqual(['OPTIMISTIC', 'PESSIMISTIC']);
-    // Only { m, M } returned — zero polyline or raw Google payload leakage
     expect(Object.keys(bounds!).sort()).toEqual(['M', 'm']);
+
+    // Second call within 10 min hits in-memory cache (still only 2 HTTP calls)
+    clockMs += 5 * 60_000;
+    expect(await fetcher(DRIVE_LEG, depMs)).toEqual({ m: 20, M: 35 });
+    expect(calls).toHaveLength(2);
+
+    // After 10 min TTL expires, re-fetches
+    clockMs += 6 * 60_000;
+    expect(await fetcher(DRIVE_LEG, depMs)).toEqual({ m: 20, M: 35 });
+    expect(calls).toHaveLength(4);
+  });
+
+  it('caps WALK legs at 4 km without calling Google Routes', async () => {
+    const mockFetch = vi.fn() as unknown as typeof fetch;
+    const fetcher = createGoogleRoutesBoundsFetcher({ apiKey: 'test-key', fetchImpl: mockFetch });
+    const longWalk: LegDef = {
+      ...DRIVE_LEG,
+      legId: 'walk-long',
+      mode: 'walk',
+      source: 'walk',
+      fromCoord: { lat: 12.9716, lon: 77.5946 },
+      toCoord: { lat: 13.0827, lon: 77.5946 }, // ~12 km
+    };
+    expect(haversineKm(longWalk.fromCoord!, longWalk.toCoord!)).toBeGreaterThan(4);
+    expect(await fetcher(longWalk, Date.parse('2026-12-20T02:30:00Z'))).toBeNull();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('invokes onQuotaExhausted and returns null on HTTP 429', async () => {
+    const onQuotaExhausted = vi.fn();
+    const mockFetch = vi.fn(async () => new Response('quota exceeded', { status: 429 })) as unknown as typeof fetch;
+    const fetcher = createGoogleRoutesBoundsFetcher({
+      apiKey: 'test-key',
+      fetchImpl: mockFetch,
+      onQuotaExhausted,
+    });
+    expect(await fetcher(DRIVE_LEG, 1_766_000_000_000)).toBeNull();
+    expect(onQuotaExhausted).toHaveBeenCalledWith('drv-1');
   });
 
   it('returns null on missing coords, HTTP error, or network failure', async () => {

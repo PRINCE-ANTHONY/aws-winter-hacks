@@ -28,6 +28,9 @@ export { routeTripsHttp, type RouteHttpApiV2Event, type RouteRouterDeps } from '
 export {
   createGoogleRoutesBoundsFetcher,
   parseGoogleDurationMinutes,
+  haversineKm,
+  DEFAULT_ROUTES_CACHE_TTL_MS,
+  MAX_WALK_DISTANCE_KM,
   type GoogleRoutesClientOptions,
 } from './routes-client';
 export {

@@ -1,17 +1,16 @@
 # status
-cycle: 28
+cycle: 35
 sha: pending-push
 done:
   - Integrated ALL FOUR agents (P, H, Z, A) cleanly on origin/backup (CONTRACT_VERSION 1.2.0)
   - Closed Z REQ-3 / Issue #1: tightened tests/integration/c6-full-backend.test.ts to assert strict devicePk TRACKSTATE (and null at tripPk) + 422 on outbound structural edit while tracking
   - Added tests/edge/c20-edge-catalog-matrix.test.ts covering EDGE #11, #15, #17
-  - Added Live Integration Status table to README.md (converted from UTF-16LE to clean UTF-8 LF)
-  - Added zero-dep production DynamoDbDocumentStore adapter (services/shared) + fetchOpenMeteoWeather (services/overview-api)
-  - Added ephemeral Google Routes v2 OPTIMISTIC/PESSIMISTIC fetcher (services/route-api/src/routes-client.ts, FieldMask routes.duration only) + env-validated Lambda factories (services/{overview-api,route-api}/src/lambda.ts)
-  - Added tests/integration/c25-client-to-routers.test.ts verifying createApiClient directly against overview-api + route-api + tracker-api handleTrackerEvent HTTP v2 routers (zero MSW mocks)
-  - Integrated Z's c26+c27 (2be46b2) in stable-c26 (73181cb): tracker-{api,tick,sweep} Lambda factories, ephemeral Google Routes v2 client, hardened handler.ts, and zero-dep AWS SDK structural adapters (15 new unit tests); workspace pnpm typecheck 14/14 green
-  - Fulfilled Z REQ-3-to-P (REPLY-5-to-Z.md): forwarded AllowedOrigin: !Ref AllowedOrigin to TrackerNestedStack in root template.yaml (+ template.test.ts 6-param assertion) and clarified routes-client.ts JSDoc/branch (raw { m, M } so plan.ts returns 422)
-  - Updated README.md Live Integration Status table for stable-c28
+  - Added Live Integration Status table to README.md (converted from UTF-16LE to clean UTF-8 LF) + team GitHub handles / @Arjunbs2006 attribution
+  - Added zero-dep production DynamoDbDocumentStore adapter (services/shared) + .env.example (registered in ownership.json)
+  - Added Open-Meteo parallel forecast + air-quality pm2_5 fetcher (quality='full') and optional validated ?lat=&lon= on GET /v1/overview (stable-c34)
+  - Added ephemeral Google Routes v2 OPTIMISTIC/PESSIMISTIC fetcher (FieldMask routes.duration only) with 10-min in-memory cache, 4 km walk cap, and HTTP 429 onQuotaExhausted hook (stable-c35)
+  - Added env-validated Lambda factories (services/{overview-api,route-api}/src/lambda.ts) and c25-client-to-routers.test.ts (zero MSW mocks)
+  - Integrated Z's c26-c31 (tracker Lambda factories, AWS adapters, AllowedOrigin/ALARM_TOPIC_ARN, live-test handoff) and fulfilled Z REQ-3-to-P (REPLY-5-to-Z.md)
   - Every single REQ across all four outboxes is resolved (0 open REQs, 0 redo tickets)
 tests_added:
   - tests/integration/c6-full-backend.test.ts (strict devicePk + 422 assertion)
