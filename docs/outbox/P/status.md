@@ -1,5 +1,5 @@
 # status
-cycle: 25
+cycle: 27
 sha: pending-push
 done:
   - Integrated ALL FOUR agents (P, H, Z, A) cleanly on origin/backup (CONTRACT_VERSION 1.2.0)
@@ -9,6 +9,8 @@ done:
   - Added zero-dep production DynamoDbDocumentStore adapter (services/shared) + fetchOpenMeteoWeather (services/overview-api)
   - Added ephemeral Google Routes v2 OPTIMISTIC/PESSIMISTIC fetcher (services/route-api/src/routes-client.ts, FieldMask routes.duration only) + env-validated Lambda factories (services/{overview-api,route-api}/src/lambda.ts)
   - Added tests/integration/c25-client-to-routers.test.ts verifying createApiClient directly against overview-api + route-api + tracker-api handleTrackerEvent HTTP v2 routers (zero MSW mocks)
+  - Integrated Z's c26+c27 (2be46b2) in stable-c26 (73181cb): tracker-{api,tick,sweep} Lambda factories, ephemeral Google Routes v2 client, hardened handler.ts, and zero-dep AWS SDK structural adapters (15 new unit tests); workspace pnpm typecheck 14/14 green
+  - Updated README.md Live Integration Status table for stable-c26 -> stable-c27
   - Every single REQ across all four outboxes is resolved (0 open REQs, 0 redo tickets)
 tests_added:
   - tests/integration/c6-full-backend.test.ts (strict devicePk + 422 assertion)

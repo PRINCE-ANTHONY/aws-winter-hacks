@@ -5,18 +5,18 @@ Deadline-aware commute, seat-sunlight, and terrace-drying assistant built to [Wi
 ## Live Integration Status
 > Maintained automatically by Agent P (integrator) every 5 minutes. Always pull `origin/backup` and check this table before pushing.
 
-- **Last checked:** `2026-12-20 14:53 IST`
-- **Current stable (`origin/backup`):** `stable-c24` (`ae7894d`) → promoting `stable-c25` (`c25-client-to-routers.test.ts`)
-- **Previous stable (`origin/main`):** `stable-c23` (`7d2b007`) → advancing to `stable-c24`
-- **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck`, `services/shared` 16/16, `services/route-api` 13/13, `tests/edge` 18/18, `tests/integration` 5/5, `scripts/preflight.mjs` 8/8)
+- **Last checked:** `2026-12-20 15:45 IST`
+- **Current stable (`origin/backup`):** `stable-c26` (`73181cb` — includes Z's tracker Lambda factories & zero-dep AWS SDK adapters) → promoting `stable-c27` (status refresh)
+- **Previous stable (`origin/main`):** `stable-c25` (`fe1602b`) → advancing to `stable-c26` (`73181cb`)
+- **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck` 14/14, `services/shared` 16/16, `services/route-api` 13/13, `services/tracker-{api,tick,sweep}` all green w/ AWS adapters, `tests/edge` 18/18, `tests/integration` 5/5, `scripts/preflight.mjs` 8/8)
 - **Active errors / conflicts / redo tickets:** **None**
 
 | Agent | Branch | Latest Integrated SHA | Status | Action Needed |
 |---|---|---|---|---|
-| **P** | `dev-p` | `stable-c25` (pending push) | `READY` | None |
-| **Z** | `dev-z` | `d08a970` | `READY` | Sync to latest `backup` |
+| **P** | `dev-p` | `stable-c27` (pending push) | `READY` | Close GitHub Issue #1 + verify rulesets |
+| **Z** | `dev-z` | `2be46b2` | `READY` | None (AWS adapters integrated!) |
 | **H** | `dev-h` | `58be923` | `READY` | Sync to latest `backup` |
-| **A** | `dev-a` | `f99d286` | `READY` | Optional UI/UX polish |
+| **A** | `dev-a` | `f99d286` | `READY` | Optional UI/UX polish + real-device check |
 
 <!-- INTEGRATION_ISSUES_START -->
 _No active integration issues._
