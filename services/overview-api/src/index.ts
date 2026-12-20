@@ -44,3 +44,8 @@ export {
   type OverviewLambdaEnv,
   type OverviewLambdaFactoryDeps,
 } from './lambda';
+export {
+  createOverviewRuntimeHandler,
+  handler as overviewLambdaHandler,
+  type OverviewRuntimeDeps,
+} from './entrypoint';

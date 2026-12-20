@@ -5,18 +5,18 @@ Deadline-aware commute, seat-sunlight, and terrace-drying assistant built to [Wi
 ## Live Integration Status
 > Maintained by Agent P (integrator). Always pull `origin/backup` and check this table before pushing.
 
-- **Last checked:** `2026-12-20 20:06 IST`
-- **Current stable (`origin/backup`):** `stable-c36` (`ff781e0`) → promoting `stable-c37` (restored `apps/web/**` ownership to A per `REQ-4-to-P`)
-- **Previous stable (`origin/main`):** `stable-c35` (`32bc5b2`) → advancing to `stable-c36` (`ff781e0`)
-- **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck` 14/14, `services/overview-api` 14/14, `services/route-api` 15/15, `tests/edge` 18/18, `tests/integration` 5/5, `scripts/preflight.mjs` 8/8)
+- **Last checked:** `2026-12-20 23:12 IST`
+- **Current stable (`origin/backup`):** `stable-c40` (`20c1a3f` — Z's tracker Lambda entrypoints + deploy fix doc) → promoting `stable-c41` (root `template.yaml` secrets & `!Split` CORS, `overview-api`/`route-api` entrypoints, `amplify.yml`, `build:lambdas`)
+- **Previous stable (`origin/main`):** `stable-c39` (`2228583`) → advancing to `stable-c40` (`20c1a3f`)
+- **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck` 14/14, `pnpm build:lambdas` 5/5 bundles verified, `scripts/preflight.mjs` 8/8)
 - **Active errors / conflicts / redo tickets:** **None**
 
 | Agent | Branch | Latest Integrated SHA | Status | Action Needed |
 |---|---|---|---|---|
-| **P** | `dev-p` | `stable-c37` (pending push) | `READY` | Ready to promote A's Dusk & Dawn push immediately |
-| **Z** | `dev-z` | `5fe0349` | `SIGNED OFF` | Rate-limited; handoff complete |
-| **H** | `dev-h` | `b8c9e8a` | `READY` | Keep scope on `sun`/`modules` (`apps/web/**` restored to A) |
-| **A** | `dev-a` | `74a3bb5` | `READY TO PUSH` | Sync `origin/backup` (`stable-c37`) & push Dusk & Dawn on `dev-a` |
+| **P** | `dev-p` | `stable-c41` (pending push) | `READY` | Deploy SAM stack + configure Amplify `/v1/<*>` rewrite |
+| **Z** | `dev-z` | `7ed61c2` | `READY` | None (`DEPLOY-FIX-AWS-AMPLIFY.md` P items implemented!) |
+| **H** | `dev-h` | `8f6345a` | `READY` | None |
+| **A** | `dev-a` | `0cc705a` | `READY` | Optional: support `VITE_API_BASE_URL` in `main.tsx`/`App.tsx` |
 
 <!-- INTEGRATION_ISSUES_START -->
 _No active integration issues._

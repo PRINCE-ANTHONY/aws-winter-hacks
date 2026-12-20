@@ -10,7 +10,22 @@ Parameters:
   AllowedOrigin:
     Type: String
     Default: http://localhost:5173
-    Description: Amplify Hosting origin (and localhost in dev) for strict CORS (spec 11.1).
+    Description: Comma-separated Amplify Hosting origins (and localhost in dev) for strict CORS (spec 11.1).
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: HS256 device JWT signing secret (at least 32 characters).
+  ServerKey:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+    Description: Internal HMAC / counter seeding secret for tracker services (at least 16 characters).
+  GoogleRoutesApiKey:
+    Type: String
+    NoEcho: true
+    Default: ''
+    Description: Optional Google Routes v2 API key for ephemeral road bounds (spec 7.2, 11.5).
 
 Globals:
   Function:
@@ -49,8 +64,7 @@ Resources:
     Properties:
       StageName: !Ref StageName
       CorsConfiguration:
-        AllowOrigins:
-          - !Ref AllowedOrigin
+        AllowOrigins: !Split [',', !Ref AllowedOrigin]
         AllowMethods: [GET, POST, PUT, DELETE, OPTIONS]
         AllowHeaders: [authorization, content-type]
 
@@ -84,6 +98,9 @@ Resources:
       Handler: dist/handler.handler
       Timeout: 10
       MemorySize: 512
+      Environment:
+        Variables:
+          JWT_SECRET: !Ref JwtSecret
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref WinterWiseTable
@@ -175,6 +192,10 @@ Resources:
       Handler: dist/handler.handler
       Timeout: 25
       MemorySize: 512
+      Environment:
+        Variables:
+          JWT_SECRET: !Ref JwtSecret
+          GOOGLE_ROUTES_API_KEY: !Ref GoogleRoutesApiKey
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref WinterWiseTable
@@ -259,6 +280,9 @@ Resources:
         TickFailureQueueArn: !GetAtt TickFailureQueue.Arn
         HttpApiId: !Ref WinterWiseApi
         AllowedOrigin: !Ref AllowedOrigin
+        JwtSecret: !Ref JwtSecret
+        ServerKey: !Ref ServerKey
+        GoogleRoutesApiKey: !Ref GoogleRoutesApiKey
 
   SchedulerDlqAlarm:
     Type: AWS::CloudWatch::Alarm

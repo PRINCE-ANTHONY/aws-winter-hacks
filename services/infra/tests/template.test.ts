@@ -23,7 +23,7 @@ describe('root SAM template invariants (spec 5.3, 6.2, 12, REQ-2)', () => {
     expect(template).toContain('RouteApiErrorsAlarm:');
   });
 
-  it('passes all 6 nested stack parameters to TrackerNestedStack (REQ-2, Z REQ-3)', () => {
+  it('passes all 9 nested stack parameters to TrackerNestedStack (REQ-2, Z REQ-3, Z deploy fix)', () => {
     for (const param of [
       'TripScheduleGroupName:',
       'MaintScheduleGroupName:',
@@ -31,9 +31,14 @@ describe('root SAM template invariants (spec 5.3, 6.2, 12, REQ-2)', () => {
       'TickFailureQueueArn:',
       'HttpApiId:',
       'AllowedOrigin: !Ref AllowedOrigin',
+      'JwtSecret: !Ref JwtSecret',
+      'ServerKey: !Ref ServerKey',
+      'GoogleRoutesApiKey: !Ref GoogleRoutesApiKey',
     ]) {
       expect(template).toContain(param);
     }
+    expect(template).toContain("AllowOrigins: !Split [',', !Ref AllowedOrigin]");
+    expect(template).toContain('NoEcho: true');
   });
 
   it('wires all overview-api and route-api HTTP API routes from spec §12', () => {

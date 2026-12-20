@@ -38,3 +38,8 @@ export {
   type RouteLambdaEnv,
   type RouteLambdaFactoryDeps,
 } from './lambda';
+export {
+  createRouteRuntimeHandler,
+  handler as routeLambdaHandler,
+  type RouteRuntimeDeps,
+} from './entrypoint';
