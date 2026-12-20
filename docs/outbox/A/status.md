@@ -1,6 +1,6 @@
 # status
-cycle: 31
-sha: 4809c1f3f82dae8142188710cfc4be46d446bcbe
+cycle: 35
+sha: 32bc5b20a3a4c0ff9614009cc4024f8c511271b6
 done:
   - Web shell, production offline assets, module host and contract-based MSW handlers
   - Device authentication, locked renewal, offline trip edits and sync, stale and archived copies
@@ -14,6 +14,7 @@ done:
   - Verified full compatibility with stable-c23 (DynamoDB store, Open-Meteo weather fetcher, Lambda handlers; 274/274 tests green)
   - Synced to stable-c29 (b8c9e8a): includes P's README contributor attribution note for @Arjunbs2006 and all 19 dev-a commits
   - Synced to stable-c31 (4809c1f): verified .env.example VITE_VAPID_PUBLIC_KEY matches apps/web/src/deletion/device.ts
+  - Synced to stable-c35 (32bc5b2): acknowledged Z final/live-test handoffs in REPLY-Z-handoff.md (flagged 401 fail-closed invariant per session.test.ts)
 tests_added:
   - apps/web/tests/manifest.test.ts
   - apps/web/tests/shell.test.tsx
