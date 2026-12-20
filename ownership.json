@@ -19,14 +19,14 @@
         "services/tracker/**", "services/tracker-api/**", "services/tracker-tick/**", "services/tracker-sweep/**",
         "docs/outbox/Z/**"
       ] },
-    "H": { "role": "frontend: sun engines, module UIs, PWA shell & redesign", "tool": "antigravity", "githubUser": "Programmer04-alt",
+    "H": { "role": "frontend: sun engines + module UIs", "tool": "antigravity", "githubUser": "Programmer04-alt",
       "paths": [
         "packages/core/src/sun/**", "packages/core/tests/sun/**", "packages/modules/**", "fixtures/sun/**",
-        "apps/web/**", "docs/outbox/H/**"
+        "docs/outbox/H/**"
       ] },
-    "A": { "role": "frontend: PWA shell, sync, overview (offline; apps/web handed to H in c36)", "tool": "codex", "githubUser": "Arjunbs2006",
+    "A": { "role": "frontend: PWA shell, sync, overview, Dusk & Dawn redesign", "tool": "codex", "githubUser": "Arjunbs2006",
       "paths": [
-        "docs/outbox/A/**"
+        "apps/web/**", "docs/outbox/A/**"
       ] }
   }
 }
