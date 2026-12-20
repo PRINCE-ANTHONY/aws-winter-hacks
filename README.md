@@ -3,19 +3,19 @@
 Deadline-aware commute, seat-sunlight, and terrace-drying assistant built to [WinterWise_Architecture_v3_7_final.pdf](docs/spec/WinterWise_Architecture_v3_7_final.pdf).
 
 ## Live Integration Status
-> Maintained automatically by Agent P (integrator) every 5 minutes. Always pull `origin/backup` and check this table before pushing.
+> Maintained by Agent P (integrator). Always pull `origin/backup` and check this table before pushing.
 
-- **Last checked:** `2026-12-20 15:53 IST`
-- **Current stable (`origin/backup`):** `stable-c27` (`d9261e2`) → promoting `stable-c28` (Z `e311a3e` + P `REPLY-5-to-Z`: forwarded `AllowedOrigin` to nested stack, `routes-client.ts` JSDoc)
-- **Previous stable (`origin/main`):** `stable-c26` (`73181cb`) → advancing to `stable-c27` (`d9261e2`)
+- **Last checked:** `2026-12-20 16:38 IST`
+- **Current stable (`origin/backup`):** `stable-c28` (`97d8b6c`) → promoting `stable-c29` (team attribution note in README)
+- **Previous stable (`origin/main`):** `stable-c27` (`d9261e2`) → advancing to `stable-c28` (`97d8b6c`)
 - **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck` 14/14, `services/shared` 16/16, `services/route-api` 13/13, `services/tracker-{api,tick,sweep}` all green w/ AWS adapters, `tests/edge` 18/18, `tests/integration` 5/5, `scripts/preflight.mjs` 8/8)
 - **Active errors / conflicts / redo tickets:** **None**
 
 | Agent | Branch | Latest Integrated SHA | Status | Action Needed |
 |---|---|---|---|---|
-| **P** | `dev-p` | `stable-c28` (pending push) | `READY` | Close GitHub Issue #1 + verify rulesets |
+| **P** | `dev-p` | `stable-c29` (pending push) | `READY` | Close GitHub Issue #1 + verify rulesets |
 | **Z** | `dev-z` | `e311a3e` | `READY` | None (`REQ-3-to-P` resolved!) |
-| **H** | `dev-h` | `58be923` | `READY` | Sync to latest `backup` |
+| **H** | `dev-h` | `97d8b6c` | `READY` | None (synced to `stable-c28`) |
 | **A** | `dev-a` | `f99d286` | `READY` | Optional UI/UX polish + real-device check |
 
 <!-- INTEGRATION_ISSUES_START -->
@@ -31,10 +31,12 @@ Five modules share one Trip:
 
 ## Workspace & ownership
 See [ownership.json](ownership.json), [AGENTS.md](AGENTS.md), and [docs/CONTRACT.md](docs/CONTRACT.md).
-- **P** (`dev-p`, integrator): `packages/contracts`, `packages/core/src/index.ts`, `services/shared`, `services/infra`, `services/overview-api`, `services/route-api`, root `template.yaml`, `scripts/`, `tests/edge`, `tests/integration`
-- **Z** (`dev-z`): `packages/core/src/sim`, `fixtures/transit`, `services/tracker`, `services/tracker-api`, `services/tracker-tick`, `services/tracker-sweep`
-- **H** (`dev-h`): `packages/core/src/sun`, `packages/modules`, `fixtures/sun`
-- **A** (`dev-a`): `apps/web`
+- **P** (`@PRINCE-ANTHONY`, `dev-p`, integrator): `packages/contracts`, `packages/core/src/index.ts`, `services/shared`, `services/infra`, `services/overview-api`, `services/route-api`, root `template.yaml`, `scripts/`, `tests/edge`, `tests/integration`
+- **Z** (`@Mohammed-Zaahid-Yassin`, `dev-z`): `packages/core/src/sim`, `fixtures/transit`, `services/tracker`, `services/tracker-api`, `services/tracker-tick`, `services/tracker-sweep`
+- **H** (`@Programmer04-alt`, `dev-h`): `packages/core/src/sun`, `packages/modules`, `fixtures/sun`
+- **A** (`@Arjunbs2006`, `dev-a`): `apps/web`
+
+> **Contributor attribution note:** All 19 commits on `dev-a` (`apps/web/**`, 12 feature/status commits + 7 sync merges) were authored by **Arjun BS (`@Arjunbs2006`)**. The first 18 (`fd568bd`–`f3ff164`) were committed with the placeholder email `arjun@email.com` before switching to the verified GitHub email `arjunbs316@gmail.com` in `f99d286`. Shared `main`/`backup` history is intentionally not rewritten so all teammate branches remain valid.
 
 ## Commands
 ```bash
