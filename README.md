@@ -5,18 +5,18 @@ Deadline-aware commute, seat-sunlight, and terrace-drying assistant built to [Wi
 ## Live Integration Status
 > Maintained by Agent P (integrator). Always pull `origin/backup` and check this table before pushing.
 
-- **Last checked:** `2026-12-20 18:40 IST`
-- **Current stable (`origin/backup`):** `stable-c34` (`64a6e9a` — Open-Meteo `pm2_5` + `?lat=&lon=`) → promoting `stable-c35` (Google Routes 10-min in-memory cache, `4 km` walk cap, `429` hook)
-- **Previous stable (`origin/main`):** `stable-c33` (`5d6114b`) → advancing to `stable-c34` (`64a6e9a`)
+- **Last checked:** `2026-12-20 19:17 IST`
+- **Current stable (`origin/backup`):** `stable-c35` (`32bc5b2`) → promoting `stable-c36` (moved `apps/web/**` ownership from A to H per handoff)
+- **Previous stable (`origin/main`):** `stable-c34` (`64a6e9a`) → advancing to `stable-c35` (`32bc5b2`)
 - **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck` 14/14, `services/overview-api` 14/14, `services/route-api` 15/15, `tests/edge` 18/18, `tests/integration` 5/5, `scripts/preflight.mjs` 8/8)
 - **Active errors / conflicts / redo tickets:** **None**
 
 | Agent | Branch | Latest Integrated SHA | Status | Action Needed |
 |---|---|---|---|---|
-| **P** | `dev-p` | `stable-c35` (pending push) | `READY` | Close GitHub Issue #1 + verify rulesets |
-| **Z** | `dev-z` | `e685339` | `READY` | None (handoff items #1 & #2 shipped!) |
-| **H** | `dev-h` | `b8c9e8a` | `READY` | Sync to latest `backup` |
-| **A** | `dev-a` | `3141e20` | `READY` | Finalize UI/UX redesign per Z handoff |
+| **P** | `dev-p` | `stable-c36` (pending push) | `READY` | Close GitHub Issue #1 + verify rulesets |
+| **Z** | `dev-z` | `5fe0349` | `SIGNED OFF` | Rate-limited; handoff complete |
+| **H** | `dev-h` | `b8c9e8a` | `READY` | Sync `origin/backup` (now owns `apps/web/**`) & build redesign |
+| **A** | `dev-a` | `3141e20` | `OFFLINE` | `apps/web/**` moved to H in `ownership.json` (`c36`) |
 
 <!-- INTEGRATION_ISSUES_START -->
 _No active integration issues._
@@ -33,8 +33,8 @@ Five modules share one Trip:
 See [ownership.json](ownership.json), [AGENTS.md](AGENTS.md), and [docs/CONTRACT.md](docs/CONTRACT.md).
 - **P** (`@PRINCE-ANTHONY`, `dev-p`, integrator): `packages/contracts`, `packages/core/src/index.ts`, `services/shared`, `services/infra`, `services/overview-api`, `services/route-api`, root `template.yaml`, `scripts/`, `tests/edge`, `tests/integration`
 - **Z** (`@Mohammed-Zaahid-Yassin`, `dev-z`): `packages/core/src/sim`, `fixtures/transit`, `services/tracker`, `services/tracker-api`, `services/tracker-tick`, `services/tracker-sweep`
-- **H** (`@Programmer04-alt`, `dev-h`): `packages/core/src/sun`, `packages/modules`, `fixtures/sun`
-- **A** (`@Arjunbs2006`, `dev-a`): `apps/web`
+- **H** (`@Programmer04-alt`, `dev-h`): `packages/core/src/sun`, `packages/modules`, `fixtures/sun`, `apps/web` *(transferred from A in `c36`)*
+- **A** (`@Arjunbs2006`, `dev-a`): `docs/outbox/A` *(offline; prior `apps/web` work authored by A, transferred to H in `c36`)*
 
 > **Contributor attribution note:** All 19 commits on `dev-a` (`apps/web/**`, 12 feature/status commits + 7 sync merges) were authored by **Arjun BS (`@Arjunbs2006`)**. The first 18 (`fd568bd`–`f3ff164`) were committed with the placeholder email `arjun@email.com` before switching to the verified GitHub email `arjunbs316@gmail.com` in `f99d286`. Shared `main`/`backup` history is intentionally not rewritten so all teammate branches remain valid.
 
