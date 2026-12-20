@@ -23,13 +23,14 @@ describe('root SAM template invariants (spec 5.3, 6.2, 12, REQ-2)', () => {
     expect(template).toContain('RouteApiErrorsAlarm:');
   });
 
-  it('passes all 5 nested stack parameters to TrackerNestedStack (REQ-2)', () => {
+  it('passes all 6 nested stack parameters to TrackerNestedStack (REQ-2, Z REQ-3)', () => {
     for (const param of [
       'TripScheduleGroupName:',
       'MaintScheduleGroupName:',
       'SchedulerDlqArn:',
       'TickFailureQueueArn:',
       'HttpApiId:',
+      'AllowedOrigin: !Ref AllowedOrigin',
     ]) {
       expect(template).toContain(param);
     }
