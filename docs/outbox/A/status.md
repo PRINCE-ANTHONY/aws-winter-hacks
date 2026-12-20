@@ -1,6 +1,6 @@
 # status
-cycle: 16
-sha: e46180ed89c1aba2aebef3d261ca63130cd9d87b
+cycle: 23
+sha: 7d2b007b11ee047740356d2c460abeb46fe4b4ca
 done:
   - Web shell, production offline assets, module host and contract-based MSW handlers
   - Device authentication, locked renewal, offline trip edits and sync, stale and archived copies
@@ -11,6 +11,7 @@ done:
   - Wired public @winterwise/modules live loaders (loadFogModeView, loadDhoopShiftView, loadSunSideView) into ModuleHost
   - Passed hourlyWeather and terraces (CONTRACT_VERSION 1.2.0) into ModuleHost and live loaders
   - Included synthetic weatherClear.hourly in MSW GET /v1/overview (CONTRACT_VERSION 1.2.0)
+  - Verified full compatibility with stable-c23 (DynamoDB store, Open-Meteo weather fetcher, Lambda handlers; 274/274 tests green)
 tests_added:
   - apps/web/tests/manifest.test.ts
   - apps/web/tests/shell.test.tsx
