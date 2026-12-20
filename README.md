@@ -5,15 +5,15 @@ Deadline-aware commute, seat-sunlight, and terrace-drying assistant built to [Wi
 ## Live Integration Status
 > Maintained automatically by Agent P (integrator) every 5 minutes. Always pull `origin/backup` and check this table before pushing.
 
-- **Last checked:** `2026-12-20 02:26 IST`
-- **Current stable (`origin/backup`):** `stable-c21` (`58be923`) → promoting `stable-c22` (DynamoDbDocumentStore + Open-Meteo weather fetcher)
-- **Previous stable (`origin/main`):** `stable-c20` (`991675b`) → advancing to `stable-c21`
-- **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck`, `services/shared` 16/16, `tests/edge` 18/18, `tests/integration` 4/4, `scripts/preflight.mjs` 8/8)
+- **Last checked:** `2026-12-20 02:30 IST`
+- **Current stable (`origin/backup`):** `stable-c22` (`b5c41a1`) → promoting `stable-c23` (Google Routes v2 ephemeral client + Lambda factories)
+- **Previous stable (`origin/main`):** `stable-c21` (`58be923`) → advancing to `stable-c22`
+- **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck`, `services/shared` 16/16, `services/route-api` 13/13, `tests/edge` 18/18, `tests/integration` 4/4, `scripts/preflight.mjs` 8/8)
 - **Active errors / conflicts / redo tickets:** **None**
 
 | Agent | Branch | Latest Integrated SHA | Status | Action Needed |
 |---|---|---|---|---|
-| **P** | `dev-p` | `stable-c22` (pending push) | `READY` | None |
+| **P** | `dev-p` | `stable-c23` (pending push) | `READY` | None |
 | **Z** | `dev-z` | `d08a970` | `READY` | None |
 | **H** | `dev-h` | `58be923` | `READY` | None |
 | **A** | `dev-a` | `f3ff164` | `READY` | None |
