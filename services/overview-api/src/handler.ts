@@ -27,16 +27,32 @@ export interface HttpApiV2Event {
   };
 }
 
+export interface OverviewCoords {
+  lat: number;
+  lon: number;
+}
+
 export interface OverviewRouterDeps {
   store: DocumentStore;
   auth: AuthConfig;
   allowedOrigins: readonly string[];
   now?: () => number;
   deletionHooks?: DeletionHooks;
-  /** Optional weather snapshot provider for GET /v1/overview (A REQ-2). */
-  getWeather?: (tripId?: string) => Promise<WeatherSnapshot | null>;
-  /** Optional preceding-hour UTC series provider for GET /v1/overview (H REQ-1). */
-  getHourlyWeather?: (tripId?: string) => Promise<HourlyWeather[] | undefined>;
+  /** Optional weather snapshot provider for GET /v1/overview (A REQ-2; optional ?lat=&lon= coords per Z handoff). */
+  getWeather?: (tripId?: string, coords?: OverviewCoords) => Promise<WeatherSnapshot | null>;
+  /** Optional preceding-hour UTC series provider for GET /v1/overview (H REQ-1; optional ?lat=&lon= coords). */
+  getHourlyWeather?: (tripId?: string, coords?: OverviewCoords) => Promise<HourlyWeather[] | undefined>;
+}
+
+function parseCoordsQuery(params: URLSearchParams): OverviewCoords | undefined {
+  const latRaw = params.get('lat');
+  const lonRaw = params.get('lon');
+  if (latRaw === null || lonRaw === null || latRaw.trim() === '' || lonRaw.trim() === '') return undefined;
+  const lat = Number(latRaw);
+  const lon = Number(lonRaw);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return undefined;
+  if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return undefined;
+  return { lat, lon };
 }
 
 function header(headers: Record<string, string | undefined> | undefined, name: string): string | undefined {
@@ -89,8 +105,9 @@ export async function routeOverviewHttp(event: HttpApiV2Event, deps: OverviewRou
   } else if (method === 'GET' && path === '/v1/overview') {
     const params = new URLSearchParams(event.rawQueryString ?? '');
     const tripId = params.get('tripId') ?? undefined;
-    const weather = deps.getWeather ? await deps.getWeather(tripId) : null;
-    const hourlyWeather = deps.getHourlyWeather ? await deps.getHourlyWeather(tripId) : undefined;
+    const coords = parseCoordsQuery(params);
+    const weather = deps.getWeather ? await deps.getWeather(tripId, coords) : null;
+    const hourlyWeather = deps.getHourlyWeather ? await deps.getHourlyWeather(tripId, coords) : undefined;
     res = await handleGetOverview({ ...ctx, tripId, weather, hourlyWeather });
   } else if (method === 'GET' && path === '/v1/announcements') {
     res = await handleListAnnouncements(ctx);
