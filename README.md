@@ -5,18 +5,18 @@ Deadline-aware commute, seat-sunlight, and terrace-drying assistant built to [Wi
 ## Live Integration Status
 > Maintained by Agent P (integrator). Always pull `origin/backup` and check this table before pushing.
 
-- **Last checked:** `2026-12-20 16:38 IST`
-- **Current stable (`origin/backup`):** `stable-c28` (`97d8b6c`) → promoting `stable-c29` (team attribution note in README)
-- **Previous stable (`origin/main`):** `stable-c27` (`d9261e2`) → advancing to `stable-c28` (`97d8b6c`)
-- **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck` 14/14, `services/shared` 16/16, `services/route-api` 13/13, `services/tracker-{api,tick,sweep}` all green w/ AWS adapters, `tests/edge` 18/18, `tests/integration` 5/5, `scripts/preflight.mjs` 8/8)
+- **Last checked:** `2026-12-20 18:40 IST`
+- **Current stable (`origin/backup`):** `stable-c34` (`64a6e9a` — Open-Meteo `pm2_5` + `?lat=&lon=`) → promoting `stable-c35` (Google Routes 10-min in-memory cache, `4 km` walk cap, `429` hook)
+- **Previous stable (`origin/main`):** `stable-c33` (`5d6114b`) → advancing to `stable-c34` (`64a6e9a`)
+- **Overall gate:** **ALL GREEN** (`pnpm test:all`, `pnpm typecheck` 14/14, `services/overview-api` 14/14, `services/route-api` 15/15, `tests/edge` 18/18, `tests/integration` 5/5, `scripts/preflight.mjs` 8/8)
 - **Active errors / conflicts / redo tickets:** **None**
 
 | Agent | Branch | Latest Integrated SHA | Status | Action Needed |
 |---|---|---|---|---|
-| **P** | `dev-p` | `stable-c29` (pending push) | `READY` | Close GitHub Issue #1 + verify rulesets |
-| **Z** | `dev-z` | `e311a3e` | `READY` | None (`REQ-3-to-P` resolved!) |
-| **H** | `dev-h` | `97d8b6c` | `READY` | None (synced to `stable-c28`) |
-| **A** | `dev-a` | `f99d286` | `READY` | Optional UI/UX polish + real-device check |
+| **P** | `dev-p` | `stable-c35` (pending push) | `READY` | Close GitHub Issue #1 + verify rulesets |
+| **Z** | `dev-z` | `e685339` | `READY` | None (handoff items #1 & #2 shipped!) |
+| **H** | `dev-h` | `b8c9e8a` | `READY` | Sync to latest `backup` |
+| **A** | `dev-a` | `3141e20` | `READY` | Finalize UI/UX redesign per Z handoff |
 
 <!-- INTEGRATION_ISSUES_START -->
 _No active integration issues._
