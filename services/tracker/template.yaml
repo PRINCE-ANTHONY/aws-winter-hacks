@@ -28,6 +28,19 @@ Parameters:
     Type: String
     Default: ''
     Description: Amplify Hosting / dev origin for strict CORS on tracker-api (spec 11.1).
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    Description: HS256 JWT signing secret (>= 32 chars) forwarded from root stack.
+  ServerKey:
+    Type: String
+    NoEcho: true
+    Description: Internal HMAC / counter seed secret (>= 16 chars) forwarded from root stack.
+  GoogleRoutesApiKey:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Optional Google Routes v2 API key (ephemeral duration bounds only, spec 11.5).
 
 Conditions:
   HasHttpApi: !Not [!Equals [!Ref HttpApiId, '']]
@@ -91,6 +104,8 @@ Resources:
       Environment:
         Variables:
           ALLOWED_ORIGIN: !Ref AllowedOrigin
+          JWT_SECRET: !Ref JwtSecret
+          SERVER_KEY: !Ref ServerKey
           TRACKER_TICK_ARN: !GetAtt TrackerTickFunction.Arn
           TRIP_SCHEDULER_ROLE_ARN: !GetAtt TripSchedulerInvokeRole.Arn
           SCHEDULER_DLQ_ARN: !Ref SchedulerDlqArn
@@ -224,6 +239,8 @@ Resources:
           - !Ref AWS::NoValue
       Environment:
         Variables:
+          SERVER_KEY: !Ref ServerKey
+          GOOGLE_ROUTES_API_KEY: !Ref GoogleRoutesApiKey
           TRACKER_API_ARN: !GetAtt TrackerApiFunction.Arn
           ALARM_TOPIC_ARN: !Ref TrackerAlarmTopic
       Policies:

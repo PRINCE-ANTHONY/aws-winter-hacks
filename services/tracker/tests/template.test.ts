@@ -49,7 +49,13 @@ describe('services/tracker nested SAM template invariants (spec 5.1, 5.3, 14)', 
 
   it('declares winterwise-maint schedules, env vars for Lambda factories, and CloudWatch alarms', () => {
     expect(tpl).toContain('AllowedOrigin:');
+    expect(tpl).toContain('JwtSecret:');
+    expect(tpl).toContain('ServerKey:');
+    expect(tpl).toContain('GoogleRoutesApiKey:');
     expect(tpl).toContain('ALLOWED_ORIGIN: !Ref AllowedOrigin');
+    expect(tpl).toContain('JWT_SECRET: !Ref JwtSecret');
+    expect(tpl).toContain('SERVER_KEY: !Ref ServerKey');
+    expect(tpl).toContain('GOOGLE_ROUTES_API_KEY: !Ref GoogleRoutesApiKey');
     expect(tpl).toContain('ALARM_TOPIC_ARN: !Ref TrackerAlarmTopic');
     expect(tpl).toContain('MaintenanceDrainSchedule:');
     expect(tpl).toContain('DailySweepSchedule:');
