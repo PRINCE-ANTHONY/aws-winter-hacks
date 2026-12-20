@@ -1,5 +1,5 @@
 # status
-cycle: 27
+cycle: 28
 sha: pending-push
 done:
   - Integrated ALL FOUR agents (P, H, Z, A) cleanly on origin/backup (CONTRACT_VERSION 1.2.0)
@@ -10,7 +10,8 @@ done:
   - Added ephemeral Google Routes v2 OPTIMISTIC/PESSIMISTIC fetcher (services/route-api/src/routes-client.ts, FieldMask routes.duration only) + env-validated Lambda factories (services/{overview-api,route-api}/src/lambda.ts)
   - Added tests/integration/c25-client-to-routers.test.ts verifying createApiClient directly against overview-api + route-api + tracker-api handleTrackerEvent HTTP v2 routers (zero MSW mocks)
   - Integrated Z's c26+c27 (2be46b2) in stable-c26 (73181cb): tracker-{api,tick,sweep} Lambda factories, ephemeral Google Routes v2 client, hardened handler.ts, and zero-dep AWS SDK structural adapters (15 new unit tests); workspace pnpm typecheck 14/14 green
-  - Updated README.md Live Integration Status table for stable-c26 -> stable-c27
+  - Fulfilled Z REQ-3-to-P (REPLY-5-to-Z.md): forwarded AllowedOrigin: !Ref AllowedOrigin to TrackerNestedStack in root template.yaml (+ template.test.ts 6-param assertion) and clarified routes-client.ts JSDoc/branch (raw { m, M } so plan.ts returns 422)
+  - Updated README.md Live Integration Status table for stable-c28
   - Every single REQ across all four outboxes is resolved (0 open REQs, 0 redo tickets)
 tests_added:
   - tests/integration/c6-full-backend.test.ts (strict devicePk + 422 assertion)
@@ -29,5 +30,6 @@ resolved:
   - A/REQ-3-to-H.md
   - H/REQ-1-to-P.md
   - P/REQ-3-to-Z.md (Issue #1)
+  - Z/REQ-3-to-P.md (via REPLY-5-to-Z.md, stable-c28)
 blocked_on: [none]
 status: READY

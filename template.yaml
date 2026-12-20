@@ -258,6 +258,7 @@ Resources:
         SchedulerDlqArn: !GetAtt SchedulerDlq.Arn
         TickFailureQueueArn: !GetAtt TickFailureQueue.Arn
         HttpApiId: !Ref WinterWiseApi
+        AllowedOrigin: !Ref AllowedOrigin
 
   SchedulerDlqAlarm:
     Type: AWS::CloudWatch::Alarm

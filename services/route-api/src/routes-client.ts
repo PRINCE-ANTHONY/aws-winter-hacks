@@ -82,7 +82,9 @@ async function fetchSingleTrafficModel(
 
 /**
  * Ephemeral Google Routes v2 OPTIMISTIC / PESSIMISTIC fetcher (spec v3.7 §7.2, §11.5).
- * Returns ONLY in-memory { m, M } minutes; discards responses immediately and rejects M < m.
+ * Returns ONLY in-memory { m, M } minutes and discards responses immediately.
+ * Intentionally returns raw { m, M } even when M < m so route-api's plan.ts rejects
+ * inverted bounds with HTTP 422 rather than silently treating them as unavailable (null).
  */
 export function createGoogleRoutesBoundsFetcher(
   opts: GoogleRoutesClientOptions,
@@ -99,7 +101,6 @@ export function createGoogleRoutesBoundsFetcher(
       fetchSingleTrafficModel(opts, origin, destination, travelMode, departureMs, 'PESSIMISTIC'),
     ]);
     if (m === null || M === null) return null;
-    if (M < m) return { m, M }; // caller validates inverted bounds; preserve raw return only when valid
     return { m, M };
   };
 }
